@@ -87,8 +87,8 @@ export function ProFeaturesMenu({ isProUser = false, onActivated }) {
       </button>
       {open && (
         <>
-          <div className="fixed inset-0 z-[150] bg-[#04050a]/90" onClick={() => setOpen(false)} />
-          <div className="absolute bottom-full right-0 mb-2 z-[151] w-72 p-4 rounded-2xl bg-[#0d0f1c] border border-indigo-500/20 shadow-2xl animate-slide-in-up">
+          <div className="fixed inset-0 z-[150] bg-[#07040D]/90" onClick={() => setOpen(false)} />
+          <div className="absolute bottom-full right-0 mb-2 z-[151] w-72 p-4 rounded-2xl bg-[#120A20] border border-indigo-500/20 shadow-2xl animate-slide-in-up">
             <div className="flex items-center justify-between mb-3">
               <h4 className="text-xs font-bold text-white uppercase tracking-wider">Pro Features</h4>
               <button type="button" onClick={() => setOpen(false)} className="text-white/40 hover:text-white text-lg leading-none">×</button>
@@ -117,7 +117,7 @@ export function ProFeaturesMenu({ isProUser = false, onActivated }) {
                 <p className="text-[9px] text-white/35 text-center">USD via Stripe · INR via Razorpay · Test mode in dev</p>
                 <div className="relative py-1">
                   <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-white/10" /></div>
-                  <p className="relative text-center text-[9px] text-white/30 bg-[#0d0f1c] px-2 mx-auto w-fit">or use code</p>
+                  <p className="relative text-center text-[9px] text-white/30 bg-[#120A20] px-2 mx-auto w-fit">or use code</p>
                 </div>
                 <input
                   type="text"

@@ -4,7 +4,7 @@
  */
 
 function drawVideoContain(ctx, video, dx, dy, dw, dh) {
-  ctx.fillStyle = '#0c0e1a';
+  ctx.fillStyle = '#120A20';
   ctx.fillRect(dx, dy, dw, dh);
   if (!video || video.readyState < 2) return;
   const vw = video.videoWidth || 16;
@@ -52,7 +52,7 @@ export function createGroupGridCapture({ width = 1280, height = 720, fps = 24 } 
 
   const tick = () => {
     if (!running) return;
-    ctx.fillStyle = '#0c0e1a';
+    ctx.fillStyle = '#120A20';
     ctx.fillRect(0, 0, width, height);
     const hw = width / 2;
     const hh = height / 2;

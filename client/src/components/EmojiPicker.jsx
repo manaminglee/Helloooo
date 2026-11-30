@@ -10,7 +10,7 @@ export function EmojiPicker({ onPick, onClose, className = '' }) {
   const [tab, setTab] = useState(0);
 
   return (
-    <div className={`rounded-xl border border-white/10 bg-[#161a22] p-3 shadow-xl z-[500] ${className}`} role="listbox" aria-label="Emoji picker">
+    <div className={`rounded-xl border border-white/10 bg-[#1B1030] p-3 shadow-xl z-[500] ${className}`} role="listbox" aria-label="Emoji picker">
       <div className="flex gap-1 mb-2">
         {EMOJI_GROUPS.map((_, i) => (
           <button

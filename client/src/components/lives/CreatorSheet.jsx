@@ -184,7 +184,7 @@ export function CreatorSheet({ open, creatorKey, onClose, onWatchLive, onFollow,
           {gifts?.daily?.length > 0 && (
             <>
               <p className="creator-sheet__section">Gift activity</p>
-              <MiniTrendChart data={gifts.daily.map((d) => d.coins || 0)} color="#fbbf24" />
+              <MiniTrendChart data={gifts.daily.map((d) => d.coins || 0)} color="#FFC800" />
               <div className="live-stats-grid" style={{ marginTop: 8 }}>
                 <Stat label="Weekly gifts" value={compact(gifts.weekly?.reduce((n, w) => n + (w.count || 0), 0))} />
                 <Stat label="Monthly Nuts" value={compact(gifts.monthly?.reduce((n, m) => n + (m.coins || 0), 0))} />

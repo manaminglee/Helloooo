@@ -90,7 +90,7 @@ function MessageSpark({ x, y }) {
 function RecordingIndicator() {
   return (
     <div className="absolute top-4 left-4 z-[100] flex items-center gap-2 px-3 py-1.5 rounded-full bg-rose-600/20 border border-rose-500/30 backdrop-blur-md animate-pulse">
-      <div className="w-2 h-2 rounded-full bg-rose-500 shadow-[0_0_8px_#f43f5e]" />
+      <div className="w-2 h-2 rounded-full bg-rose-500 shadow-[0_0_8px_#FF5E5B]" />
       <span className="text-[9px] font-black uppercase tracking-[0.2em] text-rose-400">Recording</span>
     </div>
   );
@@ -240,7 +240,7 @@ function VideoTile({ stream, isMe, isEmpty, isSearching, isActiveSpeaker = false
   const place = country ? countryName(country) : '';
 
   return (
-    <div className={`video-tile relative min-h-0 min-w-0 transition-all duration-500 overflow-hidden ${deskStyle ? 'mm-group-desk-tile' : ''} ${isMe ? 'mirror' : ''} ${isActiveSpeaker && !deskStyle ? 'ring-4 ring-violet-500/40 ring-inset shadow-[0_0_30px_rgba(167,139,250,0.2)] scale-[1.02] z-10' : deskStyle && isActiveSpeaker ? 'mm-group-desk-tile--speaking' : 'brightness-90 hover:brightness-100'}`}>
+    <div className={`video-tile relative min-h-0 min-w-0 transition-all duration-500 overflow-hidden ${deskStyle ? 'mm-group-desk-tile' : ''} ${isMe ? 'mirror' : ''} ${isActiveSpeaker && !deskStyle ? 'ring-4 ring-violet-500/40 ring-inset shadow-[0_0_30px_rgba(184,151,255,0.2)] scale-[1.02] z-10' : deskStyle && isActiveSpeaker ? 'mm-group-desk-tile--speaking' : 'brightness-90 hover:brightness-100'}`}>
       {stream ? (
         <video ref={ref} autoPlay playsInline muted={isMe} className="absolute inset-0 w-full h-full object-cover bg-black" />
       ) : (
@@ -1911,7 +1911,7 @@ export default function GroupVideoRoom({ roomId: roomIdProp, interest: interestP
 
       {/* Lazy camera start — mesh; SFU auto-connects via LiveKit */}
       {!localStreamReady && !mediaError && (
-        <div className="absolute inset-0 z-[300] bg-[#0c0e1a]/95 flex flex-col items-center justify-center p-6 text-center">
+        <div className="absolute inset-0 z-[300] bg-[#120A20]/95 flex flex-col items-center justify-center p-6 text-center">
           {sfuEnabled ? (
             <>
               <h2 className="text-xl font-bold text-white mb-2">Connecting to LiveKit SFU…</h2>
@@ -1944,13 +1944,13 @@ export default function GroupVideoRoom({ roomId: roomIdProp, interest: interestP
 
       {/* Media permission error overlay */}
       {mediaError && (
-        <div className="absolute inset-0 z-[300] bg-[#0c0e1a]/98 backdrop-blur-xl flex flex-col items-center justify-center p-6 text-center animate-fade-in">
+        <div className="absolute inset-0 z-[300] bg-[#120A20]/98 backdrop-blur-xl flex flex-col items-center justify-center p-6 text-center animate-fade-in">
           <div className="w-20 h-20 rounded-full bg-rose-500/20 border-2 border-rose-500/40 flex items-center justify-center text-4xl mb-6">📷</div>
           <h2 className="text-xl font-bold text-white mb-2">Camera & Mic Access Needed</h2>
           <p className="text-sm text-white/70 mb-6 max-w-sm">{mediaError.message}</p>
           <button
             onClick={requestMediaAccess}
-            className="px-8 py-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm uppercase tracking-wider transition-all focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 focus:ring-offset-[#0c0e1a]"
+            className="px-8 py-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm uppercase tracking-wider transition-all focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 focus:ring-offset-[#120A20]"
           >
             Grant Access
           </button>
@@ -2300,7 +2300,7 @@ export default function GroupVideoRoom({ roomId: roomIdProp, interest: interestP
             <button type="button" className="mm-mobile-bar__item" title={`${participantCount} participants`}>
               <span className="mm-mobile-bar__icon mm-mobile-bar__icon--blue relative">
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
-                <span className="mm-mobile-bar__badge" style={{ background: '#3b82f6' }}>{participantCount}</span>
+                <span className="mm-mobile-bar__badge" style={{ background: '#9466FF' }}>{participantCount}</span>
               </span>
               <span className="mm-mobile-bar__label">Participants</span>
             </button>
@@ -2581,7 +2581,7 @@ function RemoteVideoTile({ stream, socketId }) {
   if (!stream) return null;
 
   return (
-    <div className="absolute inset-0 w-full h-full bg-[#0c0e1a] overflow-hidden">
+    <div className="absolute inset-0 w-full h-full bg-[#120A20] overflow-hidden">
       <video ref={ref} autoPlay playsInline className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-700 ${isPlaying && hasVideo ? 'opacity-100' : 'opacity-0'}`} />
 
       {(!isPlaying || !hasVideo) && (

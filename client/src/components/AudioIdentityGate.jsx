@@ -301,7 +301,7 @@ export function AudioIdentityGate({ onSignedIn, onCancel, identityHook, variant 
         {hydrating
           ? 'Checking your session…'
           : savedUsername && !askUsername
-            ? <>Welcome back, <strong style={{ color: '#c4b5fd' }}>@{savedUsername}</strong></>
+            ? <>Welcome back, <strong style={{ color: '#D3BFFF' }}>@{savedUsername}</strong></>
             : 'Sign in with your username and 4-digit PIN, or create a new voice identity.'}
       </p>
 

@@ -44,11 +44,11 @@ const ROOM_THEMES_CLIENT = [
 ];
 
 const THEME_STYLES = {
-  neon: 'linear-gradient(135deg, rgba(139,92,246,0.35), rgba(6,182,212,0.2))',
-  sunset: 'linear-gradient(135deg, rgba(251,146,60,0.35), rgba(244,63,94,0.25))',
+  neon: 'linear-gradient(135deg, rgba(110,44,242,0.35), rgba(148,102,255,0.2))',
+  sunset: 'linear-gradient(135deg, rgba(251,146,60,0.35), rgba(255,94,91,0.25))',
   forest: 'linear-gradient(135deg, rgba(16,185,129,0.3), rgba(5,46,22,0.4))',
-  gold: 'linear-gradient(135deg, rgba(251,191,36,0.35), rgba(120,53,15,0.35))',
-  couple: 'linear-gradient(135deg, rgba(244,114,182,0.35), rgba(167,139,250,0.3))',
+  gold: 'linear-gradient(135deg, rgba(255,200,0,0.35), rgba(120,53,15,0.35))',
+  couple: 'linear-gradient(135deg, rgba(255,124,121,0.35), rgba(184,151,255,0.3))',
 };
 
 const THEME_FRAMES = {
@@ -410,7 +410,7 @@ function EntryAnimation({ event, onDone }) {
         <span className="mm-audio-entry-banner__spark">✨</span>
         <p
           className={`mm-audio-entry-banner__title${isGradientNameColor(event.nameColor) ? ' mm-audio-name--gradient' : ''}`}
-          style={resolveNameStyle(event.nameColor || '#f472b6')}
+          style={resolveNameStyle(event.nameColor || '#FF7C79')}
         >
           @{event.username}
         </p>
@@ -1075,7 +1075,7 @@ export function GroupAudioRoom({
           <span className="mm-eyebrow">🎙️ Voice rooms</span>
           <h2 className="mm-h2 mt-3 text-white">Talk live · 6 stage seats</h2>
           <p className="mm-body mt-1.5">
-            Welcome, <strong className={isGradientNameColor(localIdentity?.nameColor) ? 'mm-audio-name--gradient' : ''} style={resolveNameStyle(localIdentity?.nameColor || '#f472b6')}>@{localIdentity?.username || nickname}</strong>
+            Welcome, <strong className={isGradientNameColor(localIdentity?.nameColor) ? 'mm-audio-name--gradient' : ''} style={resolveNameStyle(localIdentity?.nameColor || '#FF7C79')}>@{localIdentity?.username || nickname}</strong>
             {' '}· Create a room or join one below.
           </p>
         </header>
@@ -1201,7 +1201,7 @@ export function GroupAudioRoom({
 
   const stageStyle = channel.wallpaper
     ? {
-      backgroundImage: `linear-gradient(rgba(8,9,15,.55), rgba(8,9,15,.82)), url(${channel.wallpaper})`,
+      backgroundImage: `linear-gradient(rgba(11,6,20,.55), rgba(11,6,20,.82)), url(${channel.wallpaper})`,
       backgroundSize: 'cover',
       backgroundPosition: 'center',
     }
@@ -1211,7 +1211,7 @@ export function GroupAudioRoom({
 
   return (
     <div
-      className={`h-[100dvh] max-h-[100dvh] flex flex-col bg-[#08090f] text-white overflow-hidden mm-voice-room${isPaRoom ? ` mm-voice-room--pa mm-voice-room--pa-${paThemeId}` : ''}`}
+      className={`h-[100dvh] max-h-[100dvh] flex flex-col bg-[#0B0614] text-white overflow-hidden mm-voice-room${isPaRoom ? ` mm-voice-room--pa mm-voice-room--pa-${paThemeId}` : ''}`}
       onPointerDownCapture={() => resumeRemoteAudio?.()}
     >
       {isPaRoom && <PaThemeBackground themeId={paThemeId} />}

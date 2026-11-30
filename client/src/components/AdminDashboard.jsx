@@ -685,9 +685,9 @@ export function AdminDashboard({ onJoinRoom }) {
   if (!isLogged) {
     return (
       <div className="min-h-screen bg-realm-void flex items-center justify-center p-6 text-white font-sans">
-        <div className="max-w-md w-full p-10 rounded-[40px] bg-black border border-white/10 backdrop-blur-3xl shadow-[0_0_100px_rgba(99,102,241,0.2)] animate-in-zoom">
+        <div className="max-w-md w-full p-10 rounded-[40px] bg-black border border-white/10 backdrop-blur-3xl shadow-[0_0_100px_rgba(110,44,242,0.2)] animate-in-zoom">
           <div className="flex flex-col items-center mb-8">
-            <img src="/helloooo-logo.png" alt="Helloooo" className="w-12 h-12 mb-6 object-contain drop-shadow-[0_0_20px_rgba(6,182,212,0.4)] rounded-2xl" />
+            <img src="/helloooo-logo.png" alt="Helloooo" className="w-12 h-12 mb-6 object-contain drop-shadow-[0_0_20px_rgba(148,102,255,0.4)] rounded-2xl" />
             <h1 className="text-2xl font-black uppercase tracking-[0.2em] italic">Admin <span className="text-cyan-400">Dashboard</span></h1>
             <p className="text-[10px] text-white/20 mt-2 font-black uppercase tracking-[0.3em]">Authorized Access Required</p>
           </div>
@@ -805,7 +805,7 @@ export function AdminDashboard({ onJoinRoom }) {
         {/* Sidebar Nav */}
         <aside className="w-72 border-r border-white/5 bg-black/40 backdrop-blur-3xl p-8 hidden lg:flex flex-col gap-10 shrink-0">
           <div className="flex items-center gap-4 px-2">
-            <img src="/helloooo-logo.png" alt="Helloooo" className="w-10 h-10 object-contain drop-shadow-[0_0_10px_#06b6d4] rounded-lg" />
+            <img src="/helloooo-logo.png" alt="Helloooo" className="w-10 h-10 object-contain drop-shadow-[0_0_10px_#9466FF] rounded-lg" />
             <div className="flex flex-col">
               <span className="flex items-center gap-2 leading-none"><img src="/helloooo-wordmark-dark.svg" alt="Helloooo" className="h-5 w-auto" /><span className="text-cyan-400 font-black text-sm">Admin</span></span>
               <span className="text-[8px] font-black text-white/20 uppercase tracking-widest mt-1">System Online</span>
@@ -856,7 +856,7 @@ export function AdminDashboard({ onJoinRoom }) {
         </aside>
 
         {/* Main Content */}
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6 md:p-12 lg:p-14 custom-scrollbar lg:bg-[radial-gradient(circle_at_top_right,rgba(6,182,212,0.03),transparent_40%)] min-w-0">
+        <main className="flex-1 overflow-y-auto p-4 sm:p-6 md:p-12 lg:p-14 custom-scrollbar lg:bg-[radial-gradient(circle_at_top_right,rgba(148,102,255,0.03),transparent_40%)] min-w-0">
           <header className="flex flex-col md:flex-row md:items-center justify-between mb-12 gap-8 animate-fade-in-down">
             <div>
               <div className="flex items-center gap-3 mb-2">
@@ -980,7 +980,7 @@ export function AdminDashboard({ onJoinRoom }) {
               </div>
 
               <div className="grid lg:grid-cols-2 gap-10">
-                <div className="p-10 rounded-[50px] bg-[#050505] border border-white/10 shadow-2xl">
+                <div className="p-10 rounded-[50px] bg-[#07040D] border border-white/10 shadow-2xl">
                   <h3 className="text-[10px] font-black uppercase tracking-[0.4em] text-cyan-400 mb-8 italic">📢 Global Announcement</h3>
                   <form onSubmit={handleSendAnnouncement} className="space-y-6">
                     <textarea
@@ -1542,7 +1542,7 @@ export function AdminDashboard({ onJoinRoom }) {
           {activeTab === 'economy' && (
             <div className="space-y-10 animate-fade-in">
               <AdminGiftManager adminKey={key} />
-              <div className="p-12 rounded-[50px] bg-[#050505] border border-amber-500/10 flex flex-col lg:flex-row gap-12 items-stretch shadow-2xl relative overflow-hidden">
+              <div className="p-12 rounded-[50px] bg-[#07040D] border border-amber-500/10 flex flex-col lg:flex-row gap-12 items-stretch shadow-2xl relative overflow-hidden">
                 <div className="absolute top-0 right-0 w-64 h-64 bg-amber-500/5 rounded-full blur-[100px] -mr-32 -mt-32" />
                 <div className="flex-1 relative z-10">
                   <h2 className="text-3xl font-black italic uppercase tracking-tight mb-4">Economy <span className="text-amber-500">Hub</span></h2>
@@ -1792,7 +1792,7 @@ export function AdminDashboard({ onJoinRoom }) {
                 <p className="text-[11px] text-rose-500/40 max-w-lg mx-auto mb-10 font-bold italic uppercase tracking-widest leading-relaxed">Absolute emergency termination of all active sessions and clearing of temporary system data.</p>
 
                 {!isKillswitchConfirm ? (
-                  <button onClick={() => setIsKillswitchConfirm(true)} className="px-20 py-6 rounded-[30px] bg-rose-600 text-white font-black uppercase tracking-[0.4em] shadow-[0_20px_50px_rgba(225,29,72,0.3)] hover:scale-[1.02] hover:bg-rose-500 transition-all active:scale-95 text-xs">
+                  <button onClick={() => setIsKillswitchConfirm(true)} className="px-20 py-6 rounded-[30px] bg-rose-600 text-white font-black uppercase tracking-[0.4em] shadow-[0_20px_50px_rgba(232,67,63,0.3)] hover:scale-[1.02] hover:bg-rose-500 transition-all active:scale-95 text-xs">
                     Execute Emergency Reset
                   </button>
                 ) : (
@@ -1826,7 +1826,7 @@ export function AdminDashboard({ onJoinRoom }) {
                       <span className={`text-[9px] font-black uppercase tracking-[0.3em] ${f.active ? 'text-emerald-400 pulse' : 'text-white/10'}`}>{f.active ? 'Operational' : 'De-Activated'}</span>
                       <button
                         onClick={() => updateSetting(f.field, !f.active)}
-                        className={`relative w-14 h-7 rounded-full transition-all border border-white/5 ${f.active ? (f.color || 'bg-cyan-500 shadow-[0_0_20px_rgba(6,182,212,0.4)]') : 'bg-black shadow-inner'}`}
+                        className={`relative w-14 h-7 rounded-full transition-all border border-white/5 ${f.active ? (f.color || 'bg-cyan-500 shadow-[0_0_20px_rgba(148,102,255,0.4)]') : 'bg-black shadow-inner'}`}
                       >
                         <div className={`absolute top-1 left-1 w-5 h-5 rounded-full bg-white transition-all transform ${f.active ? 'translate-x-7 shadow-xl' : 'translate-x-0'}`} />
                       </button>
@@ -1922,7 +1922,7 @@ function AdminAI({ keyProp }) {
 
   return (
     <div className="space-y-10 animate-fade-in">
-      <div className="p-10 rounded-[50px] bg-gradient-to-br from-amber-500/10 to-transparent border border-amber-500/20 shadow-[0_0_50px_rgba(245,158,11,0.1)] relative overflow-hidden">
+      <div className="p-10 rounded-[50px] bg-gradient-to-br from-amber-500/10 to-transparent border border-amber-500/20 shadow-[0_0_50px_rgba(240,180,0,0.1)] relative overflow-hidden">
         <div className="absolute top-0 right-0 p-8">
            <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-amber-500 animate-ping" />
