@@ -93,6 +93,15 @@ function testGroupCosts() {
     ok('group extras are free when the flag is off; creators still get a higher free cap');
   });
 
+  withEnv({ VIDEO_PAYMENTS_ENABLED: null }, () => {
+    assert.strictEqual(vp.GROUP_VIDEO_MAX, 4);
+    assert.strictEqual(vp.groupRoomMaxSize(12, false), 4);
+    assert.strictEqual(vp.groupRoomMaxSize(8, true), 4);
+    assert.strictEqual(vp.groupRoomMaxSize(undefined, true), 4);
+    assert.strictEqual(vp.groupRoomMaxSize(4, false), 4);
+    ok('group video rooms are hard-capped at 4 people (1 host + 3)');
+  });
+
   withEnv({ VIDEO_PAYMENTS_ENABLED: 'true' }, () => {
     const guestLarge = vp.groupCreateCost({ maxSize: 8, isPrivate: false, isCreator: false });
     assert.strictEqual(guestLarge.coins, 25);

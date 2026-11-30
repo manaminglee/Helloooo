@@ -57,7 +57,7 @@ export function ReportSafetyModal({
             {prepend}
 
             <p className="text-xs font-semibold text-white/50 mb-2" id="mm-report-reason-label">What happened?</p>
-            <ul className="studio-reasons" role="radiogroup" aria-labelledby="mm-report-reason-label">
+            <ul className="hl-report-reasons" role="radiogroup" aria-labelledby="mm-report-reason-label">
               {REASONS.map((r) => (
                 <li key={r.id}>
                   <button

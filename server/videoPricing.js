@@ -162,6 +162,15 @@ function clampGroupMaxSize(requested, isCreator) {
   return fallback;
 }
 
+/* Product rule: a group video room holds at most 4 people (1 host + 3).
+   The pricing catalog still lists larger tiers for compatibility, but no
+   room is ever opened or resized beyond this hard cap. */
+const GROUP_VIDEO_MAX = 4;
+
+function groupRoomMaxSize(requested, isCreator) {
+  return Math.min(GROUP_VIDEO_MAX, clampGroupMaxSize(requested, isCreator));
+}
+
 function groupCreateCost({ maxSize, isPrivate, isCreator } = {}) {
   const pricing = getVideoPricing();
   const items = [];
@@ -497,7 +506,7 @@ function attachSocketHandlers(socket, deps) {
     }
     const nextPrivate = data?.isPrivate == null ? !!room.isPrivate : !!data.isPrivate;
     const nextBranded = !!(me?.isCreator && (data?.branded == null ? room.branded : data.branded));
-    const nextMax = clampGroupMaxSize(data?.maxSize ?? room.maxSize, !!me?.isCreator);
+    const nextMax = groupRoomMaxSize(data?.maxSize ?? room.maxSize, !!me?.isCreator);
     const title = data?.roomTitle != null
       ? (sanitize ? sanitize(String(data.roomTitle), 40) : String(data.roomTitle).slice(0, 40))
       : (room.roomTitle || '');
@@ -568,6 +577,8 @@ module.exports = {
   sessionLimitSeconds,
   freeGroupMaxSize,
   clampGroupMaxSize,
+  groupRoomMaxSize,
+  GROUP_VIDEO_MAX,
   groupCreateCost,
   assertEntryFee,
   effectiveEntryFee,

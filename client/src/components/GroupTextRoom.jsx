@@ -19,7 +19,7 @@ import { useMessageTtl, formatTtl } from '../hooks/useMessageTtl';
 const MAX_MEDIA_SIZE_MB = 5;
 
 const GROUP_MAX = 4;
-const COLORS = ['#818cf8', '#34d399', '#fb923c', '#f472b6'];
+const COLORS = ['#9466FF', '#34d399', '#fb923c', '#FF7C79'];
 
 const ICEBREAKERS = [
   "What's one thing that made you smile today? 😊",
@@ -38,7 +38,7 @@ const EMOJIS_3D = [
 ];
 
 const BlueTick = () => (
-  <span className="inline-flex items-center justify-center w-3.5 h-3.5 bg-violet-500 rounded-full ml-1.5 shadow-[0_0_12px_rgba(167,139,250,0.6)]">
+  <span className="inline-flex items-center justify-center w-3.5 h-3.5 bg-violet-500 rounded-full ml-1.5 shadow-[0_0_12px_rgba(184,151,255,0.6)]">
     <svg className="w-2 h-2 text-black" fill="currentColor" viewBox="0 0 20 20">
       <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
     </svg>
@@ -51,7 +51,7 @@ function GroupTextVanishingRow({ m, i, messages, peers, socketId, onReply }) {
 
   const isMe = m.socketId === socketId || m.fromSelf;
   const senderIdx = [...peers, { socketId: 'me' }].findIndex((p) => p.socketId === m.socketId);
-  const accentColor = COLORS[senderIdx % COLORS.length] || '#818cf8';
+  const accentColor = COLORS[senderIdx % COLORS.length] || '#9466FF';
   const showAvatar = i === 0 || messages[i - 1].socketId !== m.socketId || messages[i - 1].system;
 
   return (
@@ -105,7 +105,7 @@ function GroupTextVanishingRow({ m, i, messages, peers, socketId, onReply }) {
 function SecurityShield() {
   return (
     <div className="absolute top-24 right-6 z-[100] group cursor-pointer pointer-events-auto">
-      <div className="w-8 h-8 rounded-xl bg-indigo-500/10 border border-indigo-500/20 backdrop-blur-md flex items-center justify-center text-indigo-400 shadow-[0_0_15px_rgba(99,102,241,0.2)] hover:bg-indigo-500 hover:text-black transition-all">
+      <div className="w-8 h-8 rounded-xl bg-indigo-500/10 border border-indigo-500/20 backdrop-blur-md flex items-center justify-center text-indigo-400 shadow-[0_0_15px_rgba(110,44,242,0.2)] hover:bg-indigo-500 hover:text-black transition-all">
         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>
       </div>
       <div className="absolute top-10 right-0 w-52 p-4 rounded-[25px] bg-black/95 border border-white/10 backdrop-blur-3xl text-[9px] font-black uppercase tracking-[0.1em] text-indigo-400 opacity-0 group-hover:opacity-100 transition-all pointer-events-none shadow-2xl">

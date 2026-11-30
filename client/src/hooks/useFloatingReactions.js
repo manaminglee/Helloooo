@@ -7,7 +7,7 @@ const LIFETIME_MS = 2900;
 
 /* Our own palette, drawn by <FloatHeart/> — never an emoji, which would be
    Apple's or Google's artwork and would look different on every handset. */
-const HUES = ['#ff2d6f', '#ff5f8f', '#ff90b3', '#f472b6', '#a855f7', '#fb7185'];
+const HUES = ['#FF5E5B', '#ff5f8f', '#ff90b3', '#FF7C79', '#9466FF', '#FF7C79'];
 const SHAPES = ['heart', 'heart', 'heart', 'spark'];
 
 let seq = 0;

@@ -12,14 +12,14 @@
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(139, 92, 246, 0.18), transparent 55%),
-    radial-gradient(ellipse 60% 40% at 100% 20%, rgba(244, 63, 94, 0.12), transparent 50%),
-    radial-gradient(ellipse 50% 35% at 0% 80%, rgba(6, 182, 212, 0.1), transparent 45%),
-    #12100e;
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(110, 44, 242, 0.18), transparent 55%),
+    radial-gradient(ellipse 60% 40% at 100% 20%, rgba(255, 94, 91, 0.12), transparent 50%),
+    radial-gradient(ellipse 50% 35% at 0% 80%, rgba(148, 102, 255, 0.1), transparent 45%),
+    #0B0614;
 }
 
 .lv2-bg--static .lv2-bg__base {
-  background: #12100e;
+  background: #0B0614;
 }
 
 .lv2-bg__grid {
@@ -45,7 +45,7 @@
   height: min(420px, 55vw);
   top: -8%;
   left: 10%;
-  background: rgba(139, 92, 246, 0.35);
+  background: rgba(110, 44, 242, 0.35);
 }
 
 .lv2-bg__orb--rose {
@@ -53,7 +53,7 @@
   height: min(360px, 48vw);
   top: 12%;
   right: -5%;
-  background: rgba(244, 63, 94, 0.28);
+  background: rgba(255, 94, 91, 0.28);
 }
 
 .lv2-bg__orb--cyan {
@@ -61,7 +61,7 @@
   height: min(280px, 40vw);
   bottom: 15%;
   left: -8%;
-  background: rgba(6, 182, 212, 0.22);
+  background: rgba(148, 102, 255, 0.22);
 }
 
 .lv2-bg__orb--amber {
@@ -69,7 +69,7 @@
   height: min(220px, 35vw);
   bottom: 5%;
   right: 15%;
-  background: rgba(251, 191, 36, 0.15);
+  background: rgba(255, 200, 0, 0.15);
 }
 
 .lv2-bg__pulse {
@@ -80,7 +80,7 @@
   height: 120px;
   margin-left: -60px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 45, 111, 0.25), transparent 70%);
+  background: radial-gradient(circle, rgba(255, 94, 91, 0.25), transparent 70%);
 }
 
 /* Hero */
@@ -199,7 +199,7 @@
 
 .lv2-hero__gradient {
   display: block;
-  background: linear-gradient(135deg, #ff2d6f 0%, #a78bfa 45%, #22d3ee 100%);
+  background: linear-gradient(135deg, #FF5E5B 0%, #B897FF 45%, #B897FF 100%);
   background-size: 200% auto;
   -webkit-background-clip: text;
   background-clip: text;
@@ -251,8 +251,8 @@
 
 .lv2-hero__cta--live {
   color: #fff;
-  background: linear-gradient(135deg, #ff2d6f, #ff6b9d);
-  box-shadow: 0 8px 32px rgba(255, 45, 111, 0.35);
+  background: linear-gradient(135deg, #FF5E5B, #ff6b9d);
+  box-shadow: 0 8px 32px rgba(255, 94, 91, 0.35);
 }
 
 .lv2-hero__cta-glow {
@@ -286,8 +286,8 @@
 
 .lv2-hero__cta--voice {
   color: #fff7ed;
-  background: linear-gradient(135deg, rgba(245, 158, 11, 0.95), rgba(249, 115, 22, 0.9));
-  box-shadow: 0 8px 28px rgba(245, 158, 11, 0.28);
+  background: linear-gradient(135deg, rgba(240, 180, 0, 0.95), rgba(249, 115, 22, 0.9));
+  box-shadow: 0 8px 28px rgba(240, 180, 0, 0.28);
 }
 
 .lv2-hero__cta--ghost {
@@ -342,8 +342,8 @@
   font-weight: 600;
 }
 
-.lv2-hero__status--warn { color: rgba(251, 191, 36, 0.85); }
-.lv2-hero__status--join { color: rgba(167, 139, 250, 0.85); }
+.lv2-hero__status--warn { color: rgba(255, 200, 0, 0.85); }
+.lv2-hero__status--join { color: rgba(184, 151, 255, 0.85); }
 
 /* Mode cards */
 .lv2-mode-grid {
@@ -404,15 +404,15 @@
   pointer-events: none;
 }
 
-.lv2-mode-card--violet .lv2-mode-card__glow { background: rgba(139, 92, 246, 0.5); }
-.lv2-mode-card--cyan .lv2-mode-card__glow { background: rgba(6, 182, 212, 0.45); }
-.lv2-mode-card--indigo .lv2-mode-card__glow { background: rgba(99, 102, 241, 0.45); }
-.lv2-mode-card--amber .lv2-mode-card__glow { background: rgba(251, 191, 36, 0.4); }
-.lv2-mode-card--rose .lv2-mode-card__glow { background: rgba(244, 63, 94, 0.55); }
+.lv2-mode-card--violet .lv2-mode-card__glow { background: rgba(110, 44, 242, 0.5); }
+.lv2-mode-card--cyan .lv2-mode-card__glow { background: rgba(148, 102, 255, 0.45); }
+.lv2-mode-card--indigo .lv2-mode-card__glow { background: rgba(110, 44, 242, 0.45); }
+.lv2-mode-card--amber .lv2-mode-card__glow { background: rgba(255, 200, 0, 0.4); }
+.lv2-mode-card--rose .lv2-mode-card__glow { background: rgba(255, 94, 91, 0.55); }
 
 .lv2-mode-card--rose {
-  border-color: rgba(255, 45, 111, 0.35);
-  box-shadow: 0 0 24px rgba(255, 45, 111, 0.12);
+  border-color: rgba(255, 94, 91, 0.35);
+  box-shadow: 0 0 24px rgba(255, 94, 91, 0.12);
 }
 
 .lv2-mode-card__top {
@@ -476,8 +476,8 @@
 }
 
 .lv2-mode-card--rose .lv2-mode-card__tag {
-  background: rgba(244, 63, 94, 0.2);
-  color: #fda4af;
+  background: rgba(255, 94, 91, 0.2);
+  color: #FFB3B1;
 }
 
 /* Nav viewers badge — blinking eye + green count */
@@ -530,7 +530,7 @@
   left: -1px;
   right: -1px;
   height: 52%;
-  background: #0c0e14;
+  background: #120A20;
   z-index: 2;
   pointer-events: none;
 }
@@ -600,7 +600,7 @@
 
 /* Landing shell overrides */
 .mm-landing--v2 .mm-landing-header {
-  background: rgba(7, 6, 15, 0.72);
+  background: rgba(11, 6, 20, 0.72);
   backdrop-filter: blur(16px) saturate(1.3);
   border-bottom-color: rgba(255, 255, 255, 0.06);
 }
@@ -624,7 +624,7 @@
   inset: -1px;
   border-radius: inherit;
   padding: 1px;
-  background: linear-gradient(135deg, rgba(255, 45, 111, 0.25), rgba(167, 139, 250, 0.15), transparent);
+  background: linear-gradient(135deg, rgba(255, 94, 91, 0.25), rgba(184, 151, 255, 0.15), transparent);
   mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
   mask-composite: exclude;
   pointer-events: none;

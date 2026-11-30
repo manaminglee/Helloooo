@@ -102,7 +102,7 @@ export function RoomBrowser({ onJoinRoom, connected }) {
                 type="button"
                 disabled={!connected}
                 onClick={() => onJoinRoom(room)}
-                className="text-left rounded-xl border border-white/10 bg-[#161a22] p-4 hover:border-white/25 disabled:opacity-50 min-h-[72px]"
+                className="text-left rounded-xl border border-white/10 bg-[#1B1030] p-4 hover:border-white/25 disabled:opacity-50 min-h-[72px]"
               >
                 <div className="text-sm font-medium text-white capitalize">{room.interest || 'general'}</div>
                 <div className="text-xs text-white/50 mt-1">

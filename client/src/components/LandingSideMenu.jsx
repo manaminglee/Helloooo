@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { CoinBadge } from './CoinBadge';
 import { HellooooBrand, HellooooLogo } from './HellooooBrand';
 import { OnlineViewersBadge } from './OnlineViewersBadge';
+import { MmIcon } from './icons/MmIcon';
 
 function MenuRow({ icon, label, hint, onClick, danger, badge }) {
   return (
@@ -138,13 +139,13 @@ export function LandingSideMenu({
           {handle && (
             <>
               <MenuRow
-                icon="📊"
+                icon={<MmIcon name="trophy" size={18} />}
                 label="Creator dashboard"
                 hint="Live, payouts, profile"
                 onClick={() => { onClose?.(); onOpenDashboard?.(); }}
               />
               <MenuRow
-                icon="🔗"
+                icon={<MmIcon name="link" size={18} />}
                 label="Public profile"
                 hint={`View @${handle}`}
                 onClick={() => {
@@ -157,21 +158,21 @@ export function LandingSideMenu({
           )}
           {!handle && (
             <MenuRow
-              icon="⭐"
+              icon={<MmIcon name="star" size={18} />}
               label="For creators"
               hint="Apply or sign in"
               onClick={() => { onClose?.(); onOpenCreatorFlow?.(); }}
             />
           )}
           <MenuRow
-            icon="⚙️"
+            icon={<MmIcon name="settings" size={18} />}
             label="Settings"
             hint="Quality, privacy, about"
             onClick={() => { onClose?.(); onOpenSettings?.(); }}
           />
           {handle && (
             <MenuRow
-              icon="🔔"
+              icon={<MmIcon name="broadcast" size={18} />}
               label="Notifications"
               hint={creatorUnreadCount ? `${creatorUnreadCount} unread` : 'Creator updates'}
               badge={creatorUnreadCount}

@@ -4424,7 +4424,7 @@ io.on('connection', (socket) => {
       const wantBranded = mode === 'group_video' && !!userData.isCreator && !!data?.branded;
       const requestedSize = data?.maxSize != null ? data.maxSize : videoPricing.freeGroupMaxSize(!!userData.isCreator);
       const maxSize = mode === 'group_video'
-        ? videoPricing.clampGroupMaxSize(requestedSize, !!userData.isCreator)
+        ? videoPricing.groupRoomMaxSize(requestedSize, !!userData.isCreator)
         : GROUP_MAX;
       const createCost = mode === 'group_video'
         ? videoPricing.groupCreateCost({ maxSize, isPrivate: wantPrivate, isCreator: !!userData.isCreator })
@@ -4850,6 +4850,20 @@ io.on('connection', (socket) => {
     const room = rooms.get(roomId);
     if (!room || !room.users.has(socket.id)) return;
     socket.to(roomId).emit('hand-raise', { socketId: socket.id, raised });
+  });
+
+  // Group video media state relay (mic muted / camera off / screen sharing),
+  // so every tile can show the same indicators in mesh and SFU mode alike.
+  on('group-media-state', (data) => {
+    const { roomId } = data || {};
+    const room = rooms.get(roomId);
+    if (!room || room.mode !== 'group_video' || !room.users.has(socket.id)) return;
+    socket.to(roomId).emit('group-media-state', {
+      socketId: socket.id,
+      muted: !!data.muted,
+      cameraOff: !!data.cameraOff,
+      screenSharing: !!data.screenSharing,
+    });
   });
 
   // Room reaction relay

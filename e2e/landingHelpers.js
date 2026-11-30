@@ -2,7 +2,7 @@ const { expect } = require('@playwright/test');
 
 const VIDEO_MODE_NAME = 'Video chat: Meet a stranger face to face';
 const TEXT_MODE_NAME = 'Text chat: Just type, stay anonymous';
-const GROUP_MODE_NAME = 'Group video: Free rooms of 4';
+const GROUP_MODE_NAME = 'Group video: Up to 4 people';
 const LIVE_MODE_NAME = 'Live: Watch creators';
 
 function livesEntry(page) {
@@ -45,7 +45,7 @@ async function dismissCommunityPolicyIfShown(page) {
   }
 }
 
-async function enterVideoFromLanding(page) {
+async function enterVideoFromLanding(page, options = {}) {
   const videoBtn = page.getByRole('button', { name: VIDEO_MODE_NAME });
   const shell = videoShell(page);
   await waitUntilAppConnected(page);
@@ -58,6 +58,15 @@ async function enterVideoFromLanding(page) {
     await scan.waitFor({ state: 'visible', timeout: 4000 }).catch(() => {});
     await scan.waitFor({ state: 'hidden', timeout: 15000 }).catch(() => {});
     try {
+      // 1:1 video opens on the Start Matching welcome screen first.
+      const welcome = page.locator('.hl-welcome');
+      await expect(welcome.or(shell).first()).toBeVisible({ timeout: 12000 });
+      if (options.stayOnWelcome) return;
+      if (await welcome.isVisible().catch(() => false)) {
+        const start = page.getByRole('button', { name: 'Start Matching' });
+        await expect(start).toBeEnabled({ timeout: 12000 });
+        await start.click();
+      }
       await expect(shell).toBeVisible({ timeout: 12000 });
       return;
     } catch (err) {

@@ -209,7 +209,7 @@ export function CoinBadge({
         }}
         className={`relative flex items-center gap-1.5 px-3 py-1.5 rounded-full border transition-all cursor-pointer group ${
           isCreator
-            ? 'bg-gradient-to-r from-violet-500/15 to-indigo-500/10 border-violet-400/35 shadow-[0_0_20px_rgba(167,139,250,0.15)] hover:border-violet-300/50'
+            ? 'bg-gradient-to-r from-violet-500/15 to-indigo-500/10 border-violet-400/35 shadow-[0_0_20px_rgba(184,151,255,0.15)] hover:border-violet-300/50'
             : 'bg-white/5 border-white/10 hover:border-violet-500/40 hover:bg-violet-500/10'
         }`}
         title={isCreator ? 'Creator account — bonus visibility in rooms' : undefined}
@@ -218,7 +218,7 @@ export function CoinBadge({
         aria-label={loading || balance == null ? 'Nuts balance loading' : `${balance} Nuts`}
       >
         {isCreator && (
-          <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-violet-400 ring-2 ring-black shadow-[0_0_8px_#c4b5fd]" aria-hidden />
+          <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-violet-400 ring-2 ring-black shadow-[0_0_8px_#D3BFFF]" aria-hidden />
         )}
         <span className="text-sm group-hover:rotate-12 transition-transform">🪙</span>
         <span className="font-black text-xs text-white tabular-nums">{loading || balance == null ? '—' : balance}</span>
