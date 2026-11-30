@@ -1,11 +1,13 @@
 /**
  * Small, honest info sheets linked from the video welcome footer.
  * Copy stays factual — it describes what the app does today and avoids
- * promises the product cannot keep. "Terms" is a community-rules summary;
- * there is no separate legal Terms of Service document in the app yet.
+ * promises the product cannot keep. "Terms" and "Privacy" are short
+ * summaries that link to the full /terms and /privacy pages.
  */
 import { useEffect, useRef } from 'react';
 import { MmIcon } from '../icons/MmIcon';
+
+const FULL_DOC = { privacy: { href: '/privacy', label: 'Read the full Privacy Policy' }, terms: { href: '/terms', label: 'Read the full Terms of Service' } };
 
 const SHEETS = {
   safety: {
@@ -79,6 +81,11 @@ export function InfoSheet({ kind, onClose }) {
         <ul className="hl-sheet__list">
           {sheet.items.map((t) => <li key={t}>{t}</li>)}
         </ul>
+        {FULL_DOC[kind] && (
+          <a className="hl-sheet__doc" href={FULL_DOC[kind].href} target="_blank" rel="noopener noreferrer">
+            {FULL_DOC[kind].label} →
+          </a>
+        )}
       </div>
     </div>
   );

@@ -153,7 +153,7 @@ const INTERESTS = [
 const MODALS = {
   privacy: {
     title: '🛡️ Private by design',
-    body: `Private Policy: \n\n• No accounts. No logs. No history.\n• Sessions are wiped instantly on exit.\n• Private video calls.\n• 100% Anonymous.`,
+    body: `In short: \n\n• Most of Helloooo works without an account.\n• Random-chat messages are not kept after the room ends.\n• Calls are not recorded.\n• Full details: helloooo.site/privacy`,
   },
   integrity: {
     title: '🤝 Community Safety',
@@ -161,7 +161,7 @@ const MODALS = {
   },
   safety: {
     title: '🏛️ Modern Safety',
-    body: `Our core defenses: \n\n• 24/7 Smart safety check.\n• Secure private calls.\n• Nothing is ever saved.\n• Spam protection.\n• Admin oversight and monitoring.`,
+    body: `Our core defenses: \n\n• 24/7 Smart safety check.\n• Secure private calls.\n• Report and block in every chat.\n• Spam protection.\n• Admin oversight and monitoring.`,
   },
   dev: {
     title: '💻 How it works',
@@ -1132,9 +1132,9 @@ export function LandingPage({ onJoin, connected: appConnected, coinState, isJoin
             <div className="space-y-3">
               <h5 className="mm-landing-section-label mb-2">Legal</h5>
               <div className="flex flex-col gap-2">
-                {['Privacy', 'Integrity', 'Safety'].map(m => (
-                  <button key={m} onClick={() => setModal(m.toLowerCase())} className="text-sm text-left text-white/50 hover:text-white transition-colors">{m}</button>
-                ))}
+                <a href="/terms" className="text-sm text-left text-white/50 hover:text-white transition-colors">Terms of Service</a>
+                <a href="/privacy" className="text-sm text-left text-white/50 hover:text-white transition-colors">Privacy Policy</a>
+                <button type="button" onClick={() => setModal('integrity')} className="text-sm text-left text-white/50 hover:text-white transition-colors">Community rules</button>
               </div>
             </div>
             <div className="space-y-3">

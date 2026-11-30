@@ -24,6 +24,8 @@ const AdminDashboard = lazy(() =>
   import('./components/AdminDashboard').then((m) => ({ default: m.AdminDashboard }))
 );
 
+const LegalPage = lazy(() => import('./legal/LegalPage'));
+
 class ErrorBoundary extends React.Component {
   constructor(props) {
     super(props);
@@ -104,6 +106,7 @@ class ErrorBoundary extends React.Component {
 
 const path = window.location.pathname || '/';
 const isAdminRoute = path.startsWith('/admin') || path === '/matrix-admin';
+const legalDoc = path === '/terms' || path === '/terms/' ? 'terms' : path === '/privacy' || path === '/privacy/' ? 'privacy' : null;
 
 // Service worker: versioned cache (bump CACHE in public/sw.js when deploying breaking changes)
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
@@ -121,7 +124,11 @@ const bootFallback = <BootScreen hint="Loading" />;
 createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <ErrorBoundary>
-      {isAdminRoute ? (
+      {legalDoc ? (
+        <Suspense fallback={bootFallback}>
+          <LegalPage doc={legalDoc} />
+        </Suspense>
+      ) : isAdminRoute ? (
         <Suspense fallback={bootFallback}>
           <AdminDashboard />
         </Suspense>

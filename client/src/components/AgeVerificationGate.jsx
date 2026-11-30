@@ -207,7 +207,10 @@ export function AgeVerificationGate({ onVerified }) {
         </div>
 
         <p className="text-xs mt-5 text-center" style={{ color: 'rgba(247,246,242,0.35)' }}>
-          By continuing you agree to our Terms of Service and Community Guidelines.
+          By continuing you agree to our{' '}
+          <a href="/terms" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-white">Terms of Service</a>
+          {' '}and{' '}
+          <a href="/privacy" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-white">Privacy Policy</a>.
         </p>
       </div>
     </div>

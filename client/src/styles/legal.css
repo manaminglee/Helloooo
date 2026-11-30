@@ -1,0 +1,31 @@
+.hl-legal { min-height: 100dvh; background: var(--hl-bg); background-image: var(--hl-grad-ambient); color: var(--hl-text); font-family: var(--hl-font); }
+.hl-legal__bar {
+  position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  padding: 0.75rem clamp(1rem, 4vw, 2rem); background: var(--hl-glass-strong); border-bottom: 1px solid var(--hl-hairline);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+}
+.hl-legal__brand { display: inline-flex; align-items: center; }
+.hl-legal__logo { height: 26px; width: auto; }
+.hl-legal__logo--light { display: none; }
+[data-theme='light'] .hl-legal__logo--light { display: block; }
+[data-theme='light'] .hl-legal__logo--dark { display: none; }
+.hl-legal__nav { display: flex; align-items: center; gap: 0.35rem; }
+.hl-legal__nav a:not(.hl-btn) {
+  padding: 0.5rem 0.75rem; border-radius: var(--hl-r-pill); color: var(--hl-text-dim); text-decoration: none; font-weight: 600; font-size: 0.9rem;
+}
+.hl-legal__nav a[aria-current='page'] { color: var(--hl-text); background: var(--hl-surface-2); }
+.hl-legal__cta { min-height: 38px; font-size: 0.85rem; text-decoration: none; }
+@media (max-width: 479px) { .hl-legal__cta { display: none; } }
+.hl-legal__main { max-width: 46rem; margin: 0 auto; padding: clamp(1.5rem, 5vw, 3.5rem) clamp(1.1rem, 5vw, 2rem) 4rem; line-height: 1.65; }
+.hl-legal__eyebrow { margin: 0; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--hl-accent-text); }
+.hl-legal__title { margin: 0.35rem 0 0.25rem; font: 800 clamp(1.9rem, 5vw, 2.8rem)/1.1 var(--hl-font-display); letter-spacing: -0.01em; }
+.hl-legal__updated { margin: 0 0 1.4rem; font-size: 0.85rem; color: var(--hl-text-faint); }
+.hl-legal__intro { font-size: 1.05rem; color: var(--hl-text-dim); }
+.hl-legal__section { margin-top: 2rem; padding-top: 1.4rem; border-top: 1px solid var(--hl-hairline); }
+.hl-legal__section h2 { margin: 0 0 0.6rem; font: 800 1.15rem/1.3 var(--hl-font); }
+.hl-legal__section p, .hl-legal__section li { color: var(--hl-text-dim); font-size: 0.98rem; }
+.hl-legal__section p { margin: 0 0 0.75rem; }
+.hl-legal__section ul { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.45rem; }
+.hl-legal__section li::marker { color: var(--hl-accent-text); }
+.hl-legal__foot { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--hl-hairline); display: flex; flex-wrap: wrap; gap: 0.5rem 0.75rem; font-size: 0.85rem; color: var(--hl-text-faint); }
+.hl-legal__foot a { color: var(--hl-accent-text); }
