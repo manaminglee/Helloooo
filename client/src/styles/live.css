@@ -3581,3 +3581,12 @@
   color: #fff;
   background: linear-gradient(120deg, #B897FF, #6E2CF2);
 }
+
+/* DM gift picker */
+.dm-gifts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 8px 4px; border-top: 1px solid rgba(255,255,255,0.08); }
+.dm-gifts__item { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.03); color: inherit; }
+.dm-gifts__item:hover:not(:disabled) { border-color: var(--dm-accent, #B897FF); }
+.dm-gifts__item:disabled { opacity: 0.5; }
+.dm-gifts__name { font-size: 10px; font-weight: 700; color: rgba(255,255,255,0.85); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dm-gifts__cost { font-size: 10px; font-weight: 700; color: #FFC800; }
+.dm-gifts__empty { grid-column: 1 / -1; font-size: 11px; color: rgba(255,255,255,0.5); text-align: center; }

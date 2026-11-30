@@ -29,6 +29,10 @@ const DM_THEMES = [
   { id: 'bubblegum', label: 'Bubblegum' },
   { id: 'forest', label: 'Forest' },
   { id: 'gold', label: 'Gold' },
+  // Themes the DM sheet offers (client/src/components/lives/DmChatSheet.jsx).
+  { id: 'rose', label: 'Rose' },
+  { id: 'aurora', label: 'Aurora' },
+  { id: 'nutmeg', label: 'Nutmeg' },
 ];
 const THEME_IDS = new Set(DM_THEMES.map((t) => t.id));
 
@@ -206,7 +210,46 @@ function registerDmChat(app, io, deps = {}) {
    * Send a message. `senderKey` MUST already be an authenticated persona of the
    * caller — resolution happens in the REST/socket layer, never from the body.
    */
-  async function sendMessage({ senderKeyRaw, toKeyRaw, kind, text, giftId, imageUrl }) {
+  /**
+   * Idempotency for sends: the client attaches a `requestId` to each send; a
+   * retry (double tap, flaky network, REST + socket both firing) with the same
+   * id returns the first result instead of charging / posting again.
+   * key `${senderKey}:${requestId}` -> { at, promise }
+   */
+  const sendRequests = new Map();
+  const SEND_REQUEST_TTL_MS = 10 * 60 * 1000;
+  const SEND_REQUEST_MAX = 5000;
+  const REQUEST_ID_RE = /^[A-Za-z0-9_-]{8,64}$/;
+
+  function pruneSendRequests(now) {
+    for (const [k, v] of sendRequests) {
+      if (now - v.at > SEND_REQUEST_TTL_MS || sendRequests.size > SEND_REQUEST_MAX) sendRequests.delete(k);
+      else break; // Map keeps insertion order — the rest are newer.
+    }
+  }
+
+  async function sendMessage(args) {
+    const senderKey = normalizeKey(args?.senderKeyRaw);
+    const requestId = String(args?.requestId || '');
+    if (!senderKey || !requestId) return sendMessageOnce(args);
+    if (!REQUEST_ID_RE.test(requestId)) return { ok: false, error: 'Invalid requestId' };
+    const key = `${senderKey}:${requestId}`;
+    const now = Date.now();
+    pruneSendRequests(now);
+    const prior = sendRequests.get(key);
+    if (prior) {
+      const first = await prior.promise;
+      return first?.ok ? { ...first, duplicate: true } : first;
+    }
+    const promise = sendMessageOnce(args);
+    sendRequests.set(key, { at: now, promise });
+    const result = await promise;
+    // A failed attempt (e.g. not enough Nuts) may be retried with the same id.
+    if (!result?.ok) sendRequests.delete(key);
+    return result;
+  }
+
+  async function sendMessageOnce({ senderKeyRaw, toKeyRaw, kind, text, giftId, imageUrl, requestId }) {
     const senderKey = normalizeKey(senderKeyRaw);
     const toKey = normalizeKey(toKeyRaw);
     if (!senderKey) return { ok: false, error: 'Sign in to send messages' };
@@ -233,7 +276,7 @@ function registerDmChat(app, io, deps = {}) {
       const senderAudio = audioUsernameOf(senderKey);
       if (!senderAudio) return { ok: false, error: 'Only audio identities can send gifts', needAuth: true };
       const debit = await audioIdentity?.debit?.(senderAudio, gift.cost, `dm_gift:${gift.id}`, {
-        conversationId: conv.id, giftId: gift.id,
+        conversationId: conv.id, giftId: gift.id, requestId: requestId || null,
       });
       if (!debit?.ok) {
         const insufficient = /not enough/i.test(debit?.error || '');
@@ -382,6 +425,7 @@ function registerDmChat(app, io, deps = {}) {
         text: req.body?.text,
         giftId: req.body?.giftId,
         imageUrl: req.body?.imageUrl,
+        requestId: req.body?.requestId,
       });
       if (!result.ok) return res.status(400).json(result);
       res.json(result);
@@ -526,6 +570,7 @@ function registerDmChat(app, io, deps = {}) {
         text: payload?.text,
         giftId: payload?.giftId,
         imageUrl: payload?.imageUrl,
+        requestId: payload?.requestId,
       });
       cb?.(result);
     });
