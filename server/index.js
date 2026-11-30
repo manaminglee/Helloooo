@@ -22,6 +22,7 @@ const { registerEnhancements } = require('./enhancements');
 const nvidiaAi = require('./nvidiaAi');
 const { registerUniqueFeatures } = require('./uniqueFeatures');
 const { createPersistence } = require('./persistence');
+const { createCoinHistory } = require('./coinHistory');
 const { registerPayments } = require('./payments');
 const creatorSecurity = require('./creatorSecurity');
 const clientIp = require('./clientIp');
@@ -3248,6 +3249,35 @@ app.post('/api/user/claim', async (req, res) => {
   }
 });
 
+/**
+ * Nuts history for the wallet the caller sees: the voice wallet when a voice
+ * session header is present (authenticated by that session), otherwise the
+ * guest wallet of this connection's IP — the same key that wallet uses.
+ */
+app.get('/api/wallet/history', async (req, res) => {
+  try {
+    const rl = await infra.rateLimit(`wallet_history:${getClientIp(req)}`, { max: 60, windowMs: 60000 });
+    if (rl && rl.ok === false) return res.status(429).json({ ok: false, error: 'Too many requests' });
+    const limit = req.query?.limit;
+    const before = typeof req.query?.before === 'string' ? req.query.before : null;
+    const audioKey = audioWalletKeyFromReq(req);
+    if (audioKey) {
+      const identity = audioIdentity.getByUsername(audioKey);
+      const page = await coinHistory.list(`audio:${audioKey}`, { limit, before });
+      return res.json({ ok: true, wallet: 'voice', username: identity?.username || audioKey, balance: Math.max(0, Number(identity?.coins) || 0), ...page });
+    }
+    if (req.headers['x-audio-session']) {
+      return res.status(401).json({ ok: false, error: 'Voice session expired — sign in again.' });
+    }
+    const ip = getClientIp(req);
+    const cUser = await getCoinUser(ip);
+    const page = await coinHistory.list(`ip:${ip}`, { limit, before });
+    res.json({ ok: true, wallet: 'guest', balance: Math.max(0, Number(cUser?.coins) || 0), ...page });
+  } catch (e) {
+    res.status(500).json({ ok: false, error: 'History unavailable' });
+  }
+});
+
 app.post('/api/user/spend', async (req, res) => {
   const ip = getClientIp(req);
   const amount = Number(req.body?.amount);
@@ -3507,7 +3537,12 @@ const moderation = registerModeration(app, io, {
   ADMIN_ROOM,
 });
 
+// Nuts history read model (voice + guest wallets). Reads the existing
+// Supabase ledgers; keeps a small local ring as no-DB store and fallback.
+const coinHistory = createCoinHistory({ supabase, localDb, saveLocalDb });
+
 const audioIdentity = registerAudioIdentity(app, io, {
+  coinHistory,
   saveLocalDb,
   localDb,
   supabase,
@@ -3534,6 +3569,7 @@ registerPayments(app, {
 });
 
 economy = registerEconomy(app, io, {
+  coinHistory,
   users,
   getCoinUser,
   updateCoinUser,

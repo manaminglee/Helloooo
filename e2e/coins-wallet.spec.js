@@ -54,6 +54,19 @@ test.describe('Nuts spends over the socket', () => {
 
       const unknown = await spend(socket, 'free-money');
       expect(unknown.ok).toBe(false);
+
+      // The spend shows up in this wallet's history, and only there.
+      const hist = await (await request.get(`${apiOrigin}/api/wallet/history`, { headers: { 'x-audio-session': body.token } })).json();
+      expect(hist.ok).toBe(true);
+      expect(hist.wallet).toBe('voice');
+      expect(hist.balance).toBe(start - 5);
+      const row = hist.entries.find((e) => e.reason === 'spend_3d-emoji');
+      expect(row?.delta).toBe(-5);
+      expect(row?.balanceAfter).toBe(start - 5);
+      expect(hist.entries.some((e) => e.reason === 'registration_bonus')).toBe(true);
+
+      const expired = await request.get(`${apiOrigin}/api/wallet/history`, { headers: { 'x-audio-session': 'not-a-real-session' } });
+      expect(expired.status()).toBe(401);
     } finally {
       socket.close();
     }

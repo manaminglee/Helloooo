@@ -66,6 +66,11 @@ function registerEconomy(app, io, deps) {
 
   function journalEntry(entry) {
     journal.unshift({ ...entry, at: Date.now() });
+    try {
+      deps.coinHistory?.record?.(`ip:${entry.ip}`, {
+        delta: entry.delta, reason: entry.reason, balanceAfter: entry.balanceAfter, meta: entry.meta,
+      });
+    } catch { /* history is best-effort */ }
     if (journal.length > MAX_JOURNAL) journal.length = MAX_JOURNAL;
     if (supabase) {
       supabase

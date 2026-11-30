@@ -251,6 +251,7 @@ function registerAudioIdentity(app, io, deps) {
   }
 
   async function journalLedger(usernameKey, delta, reason, balanceAfter, meta = {}) {
+    try { deps.coinHistory?.record?.(`audio:${usernameKey}`, { delta, reason, balanceAfter, meta }); } catch { /* history is best-effort */ }
     if (!supabase) return;
     supabase
       .from('mm_audio_coin_ledger')
