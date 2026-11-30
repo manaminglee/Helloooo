@@ -89,7 +89,7 @@ function publicCatalog() {
     groupVideo: { ...pricing.groupVideo },
     // What the UI can offer without inventing prices itself.
     extras: {
-      genderFilter: true,
+      genderFilter: false, // removed from Skip Pro
       countryFilter: true,
       regionFilter: true,
       reconnect: true,
@@ -118,7 +118,6 @@ function gendersCompatible(myGender, myWant, theirGender, theirWant) {
 }
 
 function filterCost({
-  matchGender,
   matchCountryOnly,
   matchRegionOnly,
   reconnectToUserId,
@@ -130,7 +129,6 @@ function filterCost({
     return { coins: 0, items, complimentary: true };
   }
   const v = pricing.video;
-  if (normalizeGender(matchGender)) items.push({ id: 'gender', coins: v.genderFilterCoins, label: 'Gender filter' });
   if (matchCountryOnly) items.push({ id: 'country', coins: v.countryFilterCoins, label: 'Country filter' });
   if (matchRegionOnly) items.push({ id: 'region', coins: v.regionFilterCoins, label: 'Region filter' });
   if (reconnectToUserId) items.push({ id: 'reconnect', coins: v.reconnectCoins, label: 'Reconnect' });

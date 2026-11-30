@@ -1,10 +1,10 @@
 const PREFS_KEY = 'mm_pro_match_prefs';
 
+// Gender matching was removed. Older saved prefs may still carry
+// matchGender / gender — they are read past and dropped on the next save.
 const EMPTY = {
   matchCountryOnly: false,
   matchRegionOnly: false,
-  matchGender: '',
-  gender: '',
 };
 
 export function loadProMatchPrefs() {
@@ -15,8 +15,6 @@ export function loadProMatchPrefs() {
     return {
       matchCountryOnly: !!data.matchCountryOnly,
       matchRegionOnly: !!data.matchRegionOnly,
-      matchGender: typeof data.matchGender === 'string' ? data.matchGender : '',
-      gender: typeof data.gender === 'string' ? data.gender : '',
     };
   } catch {
     return { ...EMPTY };
@@ -28,8 +26,6 @@ export function saveProMatchPrefs(prefs) {
     localStorage.setItem(PREFS_KEY, JSON.stringify({
       matchCountryOnly: !!prefs.matchCountryOnly,
       matchRegionOnly: !!prefs.matchRegionOnly,
-      matchGender: prefs.matchGender || '',
-      gender: prefs.gender || '',
     }));
   } catch { /* ignore */ }
 }

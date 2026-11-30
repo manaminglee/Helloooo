@@ -4166,9 +4166,9 @@ io.on('connection', (socket) => {
     userData.language = language;
     videoPricing.ensureAnonHandle(userData);
 
-    const gender = videoPricing.normalizeGender(data?.gender);
-    const matchGender = videoPricing.normalizeGender(data?.matchGender);
-    if (gender) userData.gender = gender;
+    // Gender matching was removed from Skip Pro. Older clients may still
+    // send gender / matchGender — both are ignored (never stored, never
+    // filtered on, never charged for).
 
     const proStatus = await persistence.getProStatus(ip);
     const reconnectToUserId = data?.reconnectToUserId
@@ -4177,7 +4177,6 @@ io.on('connection', (socket) => {
     const matchCountryOnly = !!data?.matchCountryOnly;
     const matchRegionOnly = !!data?.matchRegionOnly;
     const filterQuote = videoPricing.filterCost({
-      matchGender,
       matchCountryOnly,
       matchRegionOnly,
       reconnectToUserId,
@@ -4239,11 +4238,6 @@ io.on('connection', (socket) => {
       const otherRegion = otherUser?.region || e.region || e.userData?.country;
       if (matchCountryOnly && otherCountry !== userData.country) return false;
       if (matchRegionOnly && otherRegion !== region) return false;
-      const otherGender = otherUser?.gender || e.userData?.gender || e.gender;
-      const otherWantGender = e.matchGender || e.userData?.matchGender;
-      if (!videoPricing.gendersCompatible(userData.gender, matchGender, otherGender, otherWantGender)) {
-        return false;
-      }
 
       const otherId = e.userData?.id || otherUser?.id;
       if (reconnectToUserId) return otherId === reconnectToUserId;
@@ -4283,8 +4277,6 @@ io.on('connection', (socket) => {
       matchCountryOnly,
       matchRegionOnly,
       reconnectToUserId,
-      gender: userData.gender || gender,
-      matchGender,
       filterCostSnapshot: filterQuote,
     };
 
@@ -4349,7 +4341,6 @@ io.on('connection', (socket) => {
         }
       }
       const otherQuote = match.filterCostSnapshot || videoPricing.filterCost({
-        matchGender: match.matchGender,
         matchCountryOnly: match.matchCountryOnly,
         matchRegionOnly: match.matchRegionOnly,
         reconnectToUserId: match.reconnectToUserId,

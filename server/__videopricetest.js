@@ -53,19 +53,23 @@ function testFilterCostBothStates() {
     const free = vp.filterCost(req);
     assert.strictEqual(free.coins, 0);
     assert.strictEqual(free.complimentary, true);
-    ok('with the flag off, gender/country/reconnect filters cost nothing');
+    ok('with the flag off, country/reconnect filters cost nothing');
   });
 
   withEnv({ VIDEO_PAYMENTS_ENABLED: '1' }, () => {
     const paid = vp.filterCost(req);
-    assert.strictEqual(paid.coins, 10 + 8 + 20);
-    assert.strictEqual(paid.items.length, 3);
+    // matchGender in the request is a leftover from older clients: ignored.
+    assert.strictEqual(paid.coins, 8 + 20);
+    assert.strictEqual(paid.items.length, 2);
+    assert.ok(!paid.items.some((i) => i.id === 'gender'));
     const pro = vp.filterCost({ ...req, isPro: true });
     assert.strictEqual(pro.coins, 0);
     assert.strictEqual(pro.complimentary, true);
     const none = vp.filterCost({});
     assert.strictEqual(none.coins, 0);
     ok('with the flag on, filters add up and Pro users are not charged');
+    assert.strictEqual(vp.publicCatalog().extras.genderFilter, false);
+    ok('gender matching is no longer offered or charged');
   });
 }
 

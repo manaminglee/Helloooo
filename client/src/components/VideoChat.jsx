@@ -1441,8 +1441,6 @@ export default function VideoChat({ socket, connected, country, onlineCount, int
       interests: matchMode === 'anyone' ? [] : [...new Set([...(selectedInterests || []), ...(interest && interest !== 'general' ? [interest] : [])])],
       matchCountryOnly: proOpts.matchCountryOnly ?? prefs.matchCountryOnly,
       matchRegionOnly: proOpts.matchRegionOnly ?? prefs.matchRegionOnly,
-      matchGender: proOpts.matchGender ?? prefs.matchGender,
-      gender: prefs.gender || '',
       reconnectToUserId: proOpts.reconnectToUserId || undefined,
     };
   }, [interest, conversationMode, topicContract, isCreator, selectedInterests, matchMode]);
@@ -3613,7 +3611,7 @@ export default function VideoChat({ socket, connected, country, onlineCount, int
               className="mm-need-coins-free"
               onClick={() => {
                 setNeedCoins(null);
-                executeSkip({ matchCountryOnly: false, matchRegionOnly: false, matchGender: '', reconnectToUserId: null });
+                executeSkip({ matchCountryOnly: false, matchRegionOnly: false, reconnectToUserId: null });
               }}
             >
               Search anyone for free
