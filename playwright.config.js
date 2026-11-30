@@ -11,6 +11,9 @@ const backendEnv = {
   PORT: apiPort,
   EMAIL_TEST_MODE: 'true',
   ADMIN_KEY: process.env.ADMIN_KEY || 'playwright-ci-admin-key-32chars',
+  // Production sits behind Cloudflare (RENDER=true); tests that send
+  // CF-Connecting-IP exercise that path. Others send no such header.
+  TRUST_CF_CONNECTING_IP: '1',
 };
 
 module.exports = defineConfig({
@@ -51,6 +54,7 @@ module.exports = defineConfig({
       env: {
         ...process.env,
         HELLOOOO_API_PROXY: apiOrigin,
+        HELLOOOO_TEST_CF_COOKIE: '1',
       },
     },
   ],

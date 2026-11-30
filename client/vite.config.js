@@ -3,6 +3,21 @@ import react from '@vitejs/plugin-react';
 
 const apiProxy = process.env.HELLOOOO_API_PROXY || 'http://127.0.0.1:3000';
 
+/* Test-only (Playwright sets HELLOOOO_TEST_CF_COOKIE=1): stand in for
+   Cloudflare by turning an `hl_test_cf` cookie into CF-Connecting-IP on every
+   proxied request, websocket upgrades included — browsers cannot add headers
+   to a WebSocket handshake themselves. Never active in builds. */
+const testCf = process.env.HELLOOOO_TEST_CF_COOKIE === '1';
+function injectTestCf(proxy) {
+  if (!testCf) return;
+  const set = (proxyReq, req) => {
+    const m = String(req.headers.cookie || '').match(/(?:^|;\s*)hl_test_cf=([0-9a-fA-F.:]+)/);
+    if (m) proxyReq.setHeader('cf-connecting-ip', m[1]);
+  };
+  proxy.on('proxyReq', set);
+  proxy.on('proxyReqWs', set);
+}
+
 export default defineConfig({
   // Custom domain (helloooo.site) serves from root — not /RepoName/
   base: process.env.VITE_BASE_PATH || '/',
@@ -11,8 +26,8 @@ export default defineConfig({
     port: 5173,
     host: true,
     proxy: {
-      '/api': { target: apiProxy, changeOrigin: true },
-      '/socket.io': { target: apiProxy, ws: true },
+      '/api': { target: apiProxy, changeOrigin: true, configure: injectTestCf },
+      '/socket.io': { target: apiProxy, ws: true, configure: injectTestCf },
     },
   },
   build: {
