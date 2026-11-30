@@ -232,6 +232,8 @@
 .hl-sheet__icon--yellow { background: rgba(255, 200, 0, 0.16); color: var(--hl-yellow); }
 .hl-sheet__list { margin: 0; padding: 0 0 0 18px; display: flex; flex-direction: column; gap: 10px; color: var(--hl-text-dim); font-size: 0.9375rem; line-height: 1.5; }
 .hl-sheet__list li::marker { color: var(--hl-coral); }
+.hl-sheet__doc { display: inline-block; margin-top: 14px; font-weight: 700; font-size: 0.875rem; color: var(--hl-accent-text); text-decoration: none; }
+.hl-sheet__doc:hover { text-decoration: underline; }
 @media (min-width: 640px) { .hl-sheet { align-items: center; } }
 
 /* ---------- In-call: desktop / tablet ---------- */

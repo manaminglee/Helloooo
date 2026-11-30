@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react';
 import { NutsSymbol } from '../NutsSymbol';
 import { Sheet } from './LiveBits';
 import { GiftCatalogPanel, loadGiftCatalog } from '../../gifts/GiftCatalogPanel';
+import { formatNuts } from '../../utils/formatNuts';
 
 function nuts(n) {
-  return Number(n || 0).toLocaleString('de-DE');
+  return formatNuts(n || 0);
 }
 
 export function LiveGiftTray({

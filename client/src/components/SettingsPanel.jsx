@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { usePrefs, setPref } from '../utils/userPrefs';
 import { HellooooBrand, HellooooLogo } from './HellooooBrand';
+import { ThemeToggle } from './ThemeToggle';
 export { GearIcon, SettingsGearButton } from './SettingsGear';
 
 /**
@@ -120,6 +121,18 @@ export function SettingsPanel({ onClose }) {
 
         {/* Body */}
         <div className="flex-1 space-y-8 overflow-y-auto px-6 py-6 custom-scrollbar">
+          {/* APPEARANCE */}
+          <section className="space-y-3" aria-label="Appearance">
+            <SectionLabel>Appearance</SectionLabel>
+            <div className="mm-settings-theme rounded-2xl border border-white/5 bg-white/[0.02] px-4 py-3">
+              <span className="block text-[11px] font-black uppercase tracking-[0.18em] text-white/85">Theme</span>
+              <span className="mt-1 block text-[10px] font-medium leading-relaxed text-white/35">
+                Auto follows your device. Video stays on a dark stage either way.
+              </span>
+              <ThemeToggle className="mt-3" />
+            </div>
+          </section>
+
           {/* EXPERIENCE */}
           <section className="space-y-3" aria-label="Experience">
             <SectionLabel>Experience</SectionLabel>

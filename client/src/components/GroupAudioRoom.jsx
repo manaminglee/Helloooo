@@ -12,6 +12,7 @@ import { playLockSound, playUnlockSound } from '../utils/sounds';
 import { countryToFlag } from '../utils/countryFlag';
 import { AudioName, AudioCoinShop, AudioIdentityGate } from './AudioIdentityGate';
 import { primaryNameColor, resolveNameStyle, isGradientNameColor } from '../utils/audioNameStyle';
+import { formatNuts } from '../utils/formatNuts';
 
 const LOBBY_FEATURES = [
   { icon: '👤', label: 'Tap any speaker', hint: 'PA invite · gift · hello' },
@@ -235,7 +236,7 @@ function GiftBonusToast({ bonus, onDone }) {
     <div className="mm-host-bonus-toast" aria-live="polite">
       <span className="mm-host-bonus-toast__icon">🎁</span>
       <div>
-        <p className="mm-host-bonus-toast__title">Gift bonus +{bonus.coins} coins</p>
+        <p className="mm-host-bonus-toast__title">Gift bonus +{formatNuts(bonus.coins)} Nuts</p>
         <p className="mm-host-bonus-toast__sub">{bonus.giftName || 'Nice gift!'}</p>
       </div>
     </div>
@@ -254,7 +255,7 @@ function HostBonusToast({ bonus, onDone }) {
       <span className="mm-host-bonus-toast__icon">🪙</span>
       <div>
         <p className="mm-host-bonus-toast__title">
-          {bonus.entryFee ? 'Entry fee earned' : 'Host bonus'} +{bonus.coins} coins
+          {bonus.entryFee ? 'Entry fee earned' : 'Host bonus'} +{formatNuts(bonus.coins)} Nuts
         </p>
         <p className="mm-host-bonus-toast__sub">
           {bonus.entryFee ? 'Someone joined your room' : `${bonus.minutes} minutes live`}
@@ -987,7 +988,7 @@ export function GroupAudioRoom({
 
   const tryJoinRoom = (channelId, hasLock, entryFee = 0) => {
     if (entryFee > 0 && coins < entryFee) {
-      setUiMsg(`This room costs ${entryFee} coins — you have ${coins}`);
+      setUiMsg(`This room costs ${formatNuts(entryFee)} Nuts — you have ${formatNuts(coins)}`);
       return;
     }
     if (hasLock) {
@@ -1257,7 +1258,7 @@ export function GroupAudioRoom({
             className="mm-btn mm-btn--ghost !px-2.5 !py-1.5 !text-xs !border-amber-400/30 !text-amber-200"
             title="Recharge coins"
           >
-            🪙 {coinBalance}
+            🪙 {formatNuts(coinBalance)}
             {localIdentity?.level > 0 && <span className="ml-1 text-[10px] opacity-70">Lv{localIdentity.level}</span>}
           </button>
         </div>

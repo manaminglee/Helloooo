@@ -4,9 +4,10 @@ import { GiftRenderer } from './GiftRenderer';
 import { NutsSymbol } from '../components/NutsSymbol';
 import { unlockGiftAudio } from './GiftSoundManager';
 import { useDialogEffects } from '../motion/MotionDialog';
+import { formatNuts } from '../utils/formatNuts';
 
 function nuts(n) {
-  return Number(n || 0).toLocaleString('de-DE');
+  return formatNuts(n || 0);
 }
 
 export function GiftPreviewModal({ gift, onClose, onSend, sending, locked, canAfford, shortLabel }) {

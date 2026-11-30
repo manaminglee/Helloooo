@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useVirtualMarket } from '../hooks/useVirtualMarket';
 import { API_BASE } from '../config/apiBase';
+import { formatNuts } from '../utils/formatNuts';
 
 const STATUS_META = {
   NORMAL: { label: 'Normal', color: '#34d399', dot: '🟢' },
@@ -291,8 +292,8 @@ export default function VirtualMarketPanel({
           />
 
           <div className="mm-vm__metrics">
-            <Metric label="Gift volume" value={`${Number(volumes.giftVolumeCoins || 0).toLocaleString()} Nuts`} />
-            <Metric label="Coin purchases" value={`${Number(volumes.purchaseVolumeCoins || 0).toLocaleString()} Nuts`} />
+            <Metric label="Gift volume" value={`${formatNuts(volumes.giftVolumeCoins || 0)} Nuts`} />
+            <Metric label="Coin purchases" value={`${formatNuts(volumes.purchaseVolumeCoins || 0)} Nuts`} />
             <Metric label="Creator earnings" value={`₹${Number(volumes.creatorEarningsInr || 0).toLocaleString()}`} />
             <Metric label="Operating band" value={`₹${rate?.minRate ?? '—'}–₹${rate?.maxRate ?? '—'}`} />
           </div>
@@ -348,7 +349,7 @@ export default function VirtualMarketPanel({
                 {topGifters.slice(0, 5).map((g) => (
                   <li key={g.username}>
                     <span>@{String(g.username).replace(/^audio:/, '').slice(0, 18)}</span>
-                    <span>{Number(g.coins).toLocaleString()} Nuts</span>
+                    <span>{formatNuts(g.coins)} Nuts</span>
                   </li>
                 ))}
                 {!topGifters.length && <li className="mm-vm__muted">No gifts yet today</li>}
@@ -357,7 +358,7 @@ export default function VirtualMarketPanel({
               <ul className="mm-vm__gifts">
                 {recentGifts.slice(0, 6).map((g) => (
                   <li key={g.id}>
-                    🎁 {g.giftName || g.giftId || 'Gift'} · {g.giftCoins} Nuts
+                    🎁 {g.giftName || g.giftId || 'Gift'} · {formatNuts(g.giftCoins)} Nuts
                     {g.creatorInr != null && <span> · ≈ ₹{Number(g.creatorInr).toFixed(2)}</span>}
                   </li>
                 ))}

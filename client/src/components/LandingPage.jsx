@@ -33,6 +33,7 @@ import { LandingSideMenu } from './LandingSideMenu';
 import { OnlineViewersBadge } from './OnlineViewersBadge';
 import { CreatorAvatar } from './CreatorAvatar';
 import { JoinUsernameModal } from './JoinUsernameModal';
+import { formatNuts } from '../utils/formatNuts';
 
 // Below-the-fold / secondary UI — keep landing first paint light.
 const MiniTrendChart = lazyRetry(() =>
@@ -153,7 +154,7 @@ const INTERESTS = [
 const MODALS = {
   privacy: {
     title: '🛡️ Private by design',
-    body: `Private Policy: \n\n• No accounts. No logs. No history.\n• Sessions are wiped instantly on exit.\n• Private video calls.\n• 100% Anonymous.`,
+    body: `In short: \n\n• Most of Helloooo works without an account.\n• Random-chat messages are not kept after the room ends.\n• Calls are not recorded.\n• Full details: helloooo.site/privacy`,
   },
   integrity: {
     title: '🤝 Community Safety',
@@ -161,7 +162,7 @@ const MODALS = {
   },
   safety: {
     title: '🏛️ Modern Safety',
-    body: `Our core defenses: \n\n• 24/7 Smart safety check.\n• Secure private calls.\n• Nothing is ever saved.\n• Spam protection.\n• Admin oversight and monitoring.`,
+    body: `Our core defenses: \n\n• 24/7 Smart safety check.\n• Secure private calls.\n• Report and block in every chat.\n• Spam protection.\n• Admin oversight and monitoring.`,
   },
   dev: {
     title: '💻 How it works',
@@ -1132,9 +1133,9 @@ export function LandingPage({ onJoin, connected: appConnected, coinState, isJoin
             <div className="space-y-3">
               <h5 className="mm-landing-section-label mb-2">Legal</h5>
               <div className="flex flex-col gap-2">
-                {['Privacy', 'Integrity', 'Safety'].map(m => (
-                  <button key={m} onClick={() => setModal(m.toLowerCase())} className="text-sm text-left text-white/50 hover:text-white transition-colors">{m}</button>
-                ))}
+                <a href="/terms" className="text-sm text-left text-white/50 hover:text-white transition-colors">Terms of Service</a>
+                <a href="/privacy" className="text-sm text-left text-white/50 hover:text-white transition-colors">Privacy Policy</a>
+                <button type="button" onClick={() => setModal('integrity')} className="text-sm text-left text-white/50 hover:text-white transition-colors">Community rules</button>
               </div>
             </div>
             <div className="space-y-3">
@@ -1581,7 +1582,7 @@ export function LandingPage({ onJoin, connected: appConnected, coinState, isJoin
                           <div className="mt-4 max-w-md">
                             <div className="flex justify-between text-[9px] font-black uppercase tracking-widest text-white/35 mb-1">
                               <span>Payout threshold</span>
-                              <span className="tabular-nums">{coins.toLocaleString()} / {CREATOR_MIN_WITHDRAWAL_COINS.toLocaleString()} coins</span>
+                              <span className="tabular-nums">{formatNuts(coins)} / {formatNuts(CREATOR_MIN_WITHDRAWAL_COINS)} coins</span>
                             </div>
                             <div className="h-2 rounded-full bg-white/10 overflow-hidden border border-white/10">
                               <div className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-500" style={{ width: `${pct}%` }} />
@@ -1593,7 +1594,7 @@ export function LandingPage({ onJoin, connected: appConnected, coinState, isJoin
                     <button
                       type="button"
                       disabled={(creatorStatus.coins_earned || 0) < CREATOR_MIN_WITHDRAWAL_COINS}
-                      title={(creatorStatus.coins_earned || 0) < CREATOR_MIN_WITHDRAWAL_COINS ? `Need ${CREATOR_MIN_WITHDRAWAL_COINS.toLocaleString()} creator coins to request payout` : 'Request payout'}
+                      title={(creatorStatus.coins_earned || 0) < CREATOR_MIN_WITHDRAWAL_COINS ? `Need ${formatNuts(CREATOR_MIN_WITHDRAWAL_COINS)} creator coins to request payout` : 'Request payout'}
                       onClick={requestPayoutFromDashboard}
                       className="px-6 py-3.5 bg-emerald-500 text-black font-black uppercase tracking-widest text-[10px] rounded-2xl hover:bg-white transition-all disabled:opacity-40 disabled:cursor-not-allowed"
                     >Request Payout</button>

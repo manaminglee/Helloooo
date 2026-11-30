@@ -3,6 +3,8 @@
  */
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
+import { formatNuts } from '../utils/formatNuts';
+import { NutsHistorySheet } from './NutsHistorySheet';
 
 const CLAIM_INTERVAL_MS = 60 * 60 * 1000;
 const VERIFY_SECONDS = 180;
@@ -30,6 +32,7 @@ export function CoinBadge({
   const [showPopover, setShowPopover] = useState(false);
   const [isClaiming, setIsClaiming] = useState(false);
   const [showClaimFeedback, setShowClaimFeedback] = useState(0);
+  const [showHistory, setShowHistory] = useState(false);
   const [deduction, setDeduction] = useState(null);
   const [localActive, setLocalActive] = useState(currentActiveSeconds);
   const [popoverPos, setPopoverPos] = useState({ top: 0, left: 0 });
@@ -175,6 +178,14 @@ export function CoinBadge({
             </p>
           )}
 
+          <button
+            type="button"
+            className="mm-coin-popover__history"
+            onClick={() => { setShowPopover(false); setShowHistory(true); }}
+          >
+            Nuts history
+          </button>
+
           <p className="mm-coin-popover__footnote">
             Time counts while you stay active on Helloooo
           </p>
@@ -187,7 +198,7 @@ export function CoinBadge({
     <div className="relative flex items-center gap-2" ref={rootRef}>
       {showClaimFeedback > 0 && (
         <span className="absolute -top-10 left-1/2 -translate-x-1/2 text-amber-400 font-black text-xs animate-float-up pointer-events-none z-[101] whitespace-nowrap bg-black/60 px-2 py-1 rounded-full border border-amber-500/20">
-          🪙 +{showClaimFeedback} Nuts
+          🪙 +{formatNuts(showClaimFeedback)} Nuts
         </span>
       )}
       {deduction && (
@@ -217,16 +228,16 @@ export function CoinBadge({
             ? 'bg-gradient-to-r from-violet-500/15 to-indigo-500/10 border-violet-400/35 shadow-[0_0_20px_rgba(184,151,255,0.15)] hover:border-violet-300/50'
             : 'bg-white/5 border-white/10 hover:border-violet-500/40 hover:bg-violet-500/10'
         }`}
-        title={isCreator ? 'Creator account — bonus visibility in rooms' : undefined}
         aria-expanded={showPopover}
         aria-haspopup="dialog"
         aria-label={loading || balance == null ? 'Nuts balance loading' : `${balance} Nuts`}
+        title={isCreator ? 'Creator account — bonus visibility in rooms' : 'Nuts balance, rewards and history'}
       >
         {isCreator && (
           <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-violet-400 ring-2 ring-black shadow-[0_0_8px_#D3BFFF]" aria-hidden />
         )}
         <span className="text-sm group-hover:rotate-12 transition-transform">🪙</span>
-        <span className="font-black text-xs text-white tabular-nums">{loading || balance == null ? '—' : balance}</span>
+        <span className="font-black text-xs text-white tabular-nums">{loading || balance == null ? '—' : formatNuts(balance, { compact: true, compactFrom: 100000 })}</span>
         <div className="w-px h-3 bg-white/10 mx-1" />
         <span className="text-[9px] font-black uppercase text-white/30 tracking-tighter italic">🔥 {streak}d</span>
 
@@ -239,6 +250,7 @@ export function CoinBadge({
       </button>
 
       {popover}
+      <NutsHistorySheet open={showHistory} onClose={() => setShowHistory(false)} balance={balance} />
     </div>
   );
 }

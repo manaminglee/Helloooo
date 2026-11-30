@@ -2,8 +2,11 @@
 export const NUTS_LABEL = 'Nuts';
 export const NUTS_PER_USD = 10000;
 
+import { formatNuts as formatNutsCore } from './formatNuts';
+
+/** Kept for older call sites; same output as utils/formatNuts. */
 export function formatNuts(amount) {
-  return Math.max(0, Math.floor(Number(amount) || 0)).toLocaleString();
+  return formatNutsCore(Math.max(0, Math.floor(Number(amount) || 0)));
 }
 
 export function nutsToUsd(amount) {

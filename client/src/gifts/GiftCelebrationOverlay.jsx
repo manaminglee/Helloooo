@@ -5,6 +5,7 @@ import { celebrationDuration, detectGiftQuality } from './giftQuality';
 import { playGiftSound, stopGiftSound, unlockGiftAudio } from './GiftSoundManager';
 import { NutsSymbol } from '../components/NutsSymbol';
 import './giftStage.css';
+import { formatNuts } from '../utils/formatNuts';
 
 
 const GIFT_MOVE = {
@@ -81,7 +82,7 @@ export function GiftCelebrationOverlay({ gift: payload, onDone }) {
           <p className="pg-celeb__name">{gift.name}</p>
           <p className="pg-celeb__cost">
             <NutsSymbol size={14} />
-            {Number(gift.cost || 0).toLocaleString('de-DE')}
+            {formatNuts(gift.cost || 0)}
             {payload.comboCount > 1 ? `  ×${payload.comboCount}` : ''}
           </p>
         </div>

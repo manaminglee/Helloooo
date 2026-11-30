@@ -57,6 +57,7 @@ import {
 } from './VideoSessionUI';
 import { CreatorProfilePopup } from './CreatorProfilePopup';
 import { useMessageTtl, formatTtl } from '../hooks/useMessageTtl';
+import { formatNuts } from '../utils/formatNuts';
 
 const ICEBREAKERS = [
   "What's your favorite movie?",
@@ -626,7 +627,7 @@ export default function GroupVideoRoom({ roomId: roomIdProp, interest: interestP
     const target = targetSid || tipTargetSid || peers.find((p) => p.isCreator)?.socketId;
     if (!socket || !rid || !target || balance < amount) return;
     socket.emit('tip-creator', { roomId: rid, targetSocketId: target, amount });
-    showChatNotice(`Sent ${amount} Nuts!`);
+    showChatNotice(`Sent ${formatNuts(amount)} Nuts!`);
     setTipTargetSid(null);
   };
 
@@ -1732,7 +1733,7 @@ export default function GroupVideoRoom({ roomId: roomIdProp, interest: interestP
     };
     const onPeerRecording = ({ recording }) => setPeerRecording(!!recording);
     const onCreatorLive = ({ live }) => setCreatorLiveActive(!!live);
-    const onTipReceived = ({ fromNickname, amount }) => showChatNotice(`💰 ${fromNickname} tipped you ${amount} Nuts!`);
+    const onTipReceived = ({ fromNickname, amount }) => showChatNotice(`💰 ${fromNickname} tipped you ${formatNuts(amount)} Nuts!`);
     socket.on('3d-emoji', on3dEmoji);
     socket.on('media-message', onMediaMessage);
     socket.on('error', onServerError);
@@ -1850,7 +1851,7 @@ export default function GroupVideoRoom({ roomId: roomIdProp, interest: interestP
     if (!file) return;
     const type = file.type.startsWith('video') ? 'video' : 'image';
     const cost = type === 'video' ? 15 : 10;
-    if (balance < cost) { showChatNotice(`⚠️ Need ${cost} Nuts!`); e.target.value = ''; return; }
+    if (balance < cost) { showChatNotice(`⚠️ Need ${formatNuts(cost)} Nuts!`); e.target.value = ''; return; }
 
     if (type === 'video') {
       const video = document.createElement('video');

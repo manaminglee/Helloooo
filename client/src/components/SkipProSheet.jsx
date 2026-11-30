@@ -10,13 +10,6 @@ import { startPayment } from '../utils/paymentCheckout';
 import { API_BASE } from '../config/apiBase';
 import { priceLabel } from '../hooks/useVideoPricing';
 
-const GENDER_OPTIONS = [
-  { id: '', label: 'Anyone' },
-  { id: 'female', label: 'Women' },
-  { id: 'male', label: 'Men' },
-  { id: 'other', label: 'Other' },
-];
-
 export function SkipProSheet({
   open,
   onClose,
@@ -70,16 +63,10 @@ export function SkipProSheet({
     persistPrefs({ ...prefs, matchRegionOnly: !prefs.matchRegionOnly, matchCountryOnly: false });
   };
 
-  const setGender = (matchGender) => {
-    persistPrefs({ ...prefs, matchGender });
-  };
-
   const doSkip = (opts = {}) => {
     onSkip?.({
       matchCountryOnly: prefs.matchCountryOnly,
       matchRegionOnly: prefs.matchRegionOnly,
-      matchGender: prefs.matchGender || '',
-      gender: prefs.gender || '',
       reconnectToUserId: opts.reconnect ? partnerUserId : null,
     });
     onClose?.();
@@ -140,7 +127,7 @@ export function SkipProSheet({
         <button type="button" className="mm-skip-pro-sheet__action mm-skip-pro-sheet__action--primary" onClick={() => doSkip()}>
           <span>Next stranger</span>
           <span className="mm-skip-pro-sheet__hint">
-            {prefs.matchCountryOnly || prefs.matchRegionOnly || prefs.matchGender
+            {prefs.matchCountryOnly || prefs.matchRegionOnly
               ? 'Uses the filters below'
               : 'Free · anyone, anywhere'}
           </span>
@@ -149,24 +136,6 @@ export function SkipProSheet({
         <div className="mm-skip-pro-sheet__divider">
           <span>Match filters</span>
         </div>
-
-        <div className="mm-video-gender-row" role="group" aria-label="Who to match with">
-          {GENDER_OPTIONS.map((opt) => (
-            <button
-              key={opt.id || 'any'}
-              type="button"
-              className={`mm-video-gender-chip${(prefs.matchGender || '') === opt.id ? ' is-on' : ''}`}
-              onClick={() => setGender(opt.id)}
-            >
-              {opt.label}
-            </button>
-          ))}
-        </div>
-        {prefs.matchGender && (
-          <p className="mm-skip-pro-sheet__hint" style={{ margin: '0 0 8px' }}>
-            {costHint(costs.genderFilterCoins, 'Prefers people who shared that option')}
-          </p>
-        )}
 
         <button
           type="button"
@@ -200,10 +169,9 @@ export function SkipProSheet({
           </span>
         </button>
 
-        {paymentsOn && !isPro && (prefs.matchCountryOnly || prefs.matchRegionOnly || prefs.matchGender) && (
+        {paymentsOn && !isPro && (prefs.matchCountryOnly || prefs.matchRegionOnly) && (
           <p className="text-[11px] text-white/45 mt-2">
             Prices sit on each option and are confirmed when the next match starts.
-            {paidFor(costs.genderFilterCoins) ? '' : ''}
           </p>
         )}
 

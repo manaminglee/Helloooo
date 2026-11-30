@@ -5,6 +5,8 @@ import { GiftCatalogPanel } from '../gifts/GiftCatalogPanel';
 import { GiftCelebrationOverlay } from '../gifts/GiftCelebrationOverlay';
 import { useGiftQueue } from '../gifts/useGiftQueue';
 import '../gifts/gifts.css';
+import { formatNuts } from '../utils/formatNuts';
+import { NutsHistorySheet } from './NutsHistorySheet';
 
 const TIER_STYLES = {
   basic: 'border-white/15',
@@ -37,6 +39,7 @@ export function GiftDrawer({
   const [category, setCategory] = useState('all');
   const [target, setTarget] = useState(null);
   const [toAll, setToAll] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
   const [tab, setTab] = useState('gifts');
   const [notice, setNotice] = useState(null);
   const [sending, setSending] = useState(false);
@@ -74,7 +77,7 @@ export function GiftDrawer({
     const onBought = ({ coins: added, balance }) => {
       if (balance !== undefined) setDisplayCoins(balance);
       else if (added) setDisplayCoins((c) => c + added);
-      setNotice({ type: 'ok', text: `+${added} Nuts added` });
+      setNotice({ type: 'ok', text: `+${formatNuts(added)} Nuts added` });
       setTab('gifts');
       setTimeout(() => setNotice(null), 2500);
     };
@@ -188,7 +191,7 @@ export function GiftDrawer({
       await purchaseCoinPack(pack, audioUsername, {
         onSuccess: (result) => {
           if (result.balance != null) setDisplayCoins(result.balance);
-          setNotice({ type: 'ok', text: `+${pack.coins} Nuts added` });
+          setNotice({ type: 'ok', text: `+${formatNuts(pack.coins)} Nuts added` });
           setTab('gifts');
           setTimeout(() => setNotice(null), 2500);
         },
@@ -207,7 +210,8 @@ export function GiftDrawer({
         <div className="flex items-center justify-between mb-3">
           <h4 className="text-sm font-semibold text-white">Gifts & Nuts</h4>
           <div className="flex items-center gap-3">
-            <span className="text-[11px] text-amber-300 font-semibold">🪙 {displayCoins}</span>
+            <span className="text-[11px] text-amber-300 font-semibold">🪙 {formatNuts(displayCoins)}</span>
+            <button type="button" onClick={() => setShowHistory(true)} className="text-[11px] font-bold text-white/60 hover:text-white underline-offset-2 hover:underline">History</button>
             <button type="button" onClick={onClose} className="text-white/50 hover:text-white text-lg leading-none">×</button>
           </div>
         </div>
@@ -230,7 +234,7 @@ export function GiftDrawer({
                 <span className="text-2xl">{p.icon}</span>
                 <span className="flex-1 min-w-0">
                   <span className="block text-sm font-bold text-white">{p.name} {p.badge ? `· ${p.badge}` : ''}</span>
-                  <span className="text-[11px] text-amber-300">{Number(p.coins).toLocaleString('en-IN')} Nuts</span>
+                  <span className="text-[11px] text-amber-300">{formatNuts(p.coins)} Nuts</span>
                 </span>
                 {/* Checkout charges in rupees (Cashfree / Razorpay) — show the price actually charged, same as the Nuts shop. */}
                 <span className="text-xs font-bold text-white/70">₹{Number(p.priceInr).toLocaleString('en-IN')}</span>
@@ -315,7 +319,13 @@ export function GiftDrawer({
     </div>
   );
 
-  return createPortal(drawer, document.body);
+  return createPortal(
+    <>
+      {drawer}
+      <NutsHistorySheet open={showHistory} onClose={() => setShowHistory(false)} balance={displayCoins} />
+    </>,
+    document.body,
+  );
 }
 
 /** Cinematic celebration for audio / group rooms. */

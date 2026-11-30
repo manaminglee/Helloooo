@@ -14,6 +14,13 @@ import './styles/helloooo-tokens.css';
 import './styles/helloooo-video-v2.css';
 import './styles/helloooo-group-v2.css';
 import './styles/helloooo-modes-v2.css';
+import './styles/theme-light.css';
+import { applyStoredTheme, onThemeChange } from './utils/theme';
+
+// Theme: index.html already set data-theme before paint; keep it in sync
+// with the stored choice, other tabs and (on "Auto") the OS setting.
+applyStoredTheme();
+onThemeChange(() => {});
 
 markIosPlatformClasses();
 armIosMediaUnlock();
@@ -23,6 +30,8 @@ void bootIosNativeShell();
 const AdminDashboard = lazy(() =>
   import('./components/AdminDashboard').then((m) => ({ default: m.AdminDashboard }))
 );
+
+const LegalPage = lazy(() => import('./legal/LegalPage'));
 
 class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -104,6 +113,7 @@ class ErrorBoundary extends React.Component {
 
 const path = window.location.pathname || '/';
 const isAdminRoute = path.startsWith('/admin') || path === '/matrix-admin';
+const legalDoc = path === '/terms' || path === '/terms/' ? 'terms' : path === '/privacy' || path === '/privacy/' ? 'privacy' : null;
 
 // Service worker: versioned cache (bump CACHE in public/sw.js when deploying breaking changes)
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
@@ -121,7 +131,11 @@ const bootFallback = <BootScreen hint="Loading" />;
 createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <ErrorBoundary>
-      {isAdminRoute ? (
+      {legalDoc ? (
+        <Suspense fallback={bootFallback}>
+          <LegalPage doc={legalDoc} />
+        </Suspense>
+      ) : isAdminRoute ? (
         <Suspense fallback={bootFallback}>
           <AdminDashboard />
         </Suspense>
