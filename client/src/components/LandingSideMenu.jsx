@@ -4,6 +4,7 @@ import { CoinBadge } from './CoinBadge';
 import { HellooooBrand, HellooooLogo } from './HellooooBrand';
 import { OnlineViewersBadge } from './OnlineViewersBadge';
 import { MmIcon } from './icons/MmIcon';
+import { ThemeToggle } from './ThemeToggle';
 
 function MenuRow({ icon, label, hint, onClick, danger, badge }) {
   return (
@@ -129,6 +130,11 @@ export function LandingSideMenu({
             currentActiveSeconds={currentActiveSeconds}
             isCreator={!!creatorStatus || socketIsCreator}
           />
+        </div>
+
+        <div className="mm-side-menu__theme">
+          <span className="mm-side-menu__theme-label">Theme</span>
+          <ThemeToggle compact />
         </div>
 
         <div className="mm-side-menu__online">

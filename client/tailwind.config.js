@@ -28,6 +28,11 @@ export default {
       colors: {
         /* Helloooo v2 brand palette (from the logo). Legacy names are remapped so
            existing utility classes pick up the new identity without churn. */
+        /* "white" follows the theme ink: real white in dark mode, deep plum in
+           light mode (theme-light.css sets --hl-ink-rgb). Translucent
+           white-on-dark utilities (bg-white/5, border-white/10, text-white/60)
+           therefore read as plum-on-light without touching every component. */
+        white: 'rgb(var(--hl-ink-rgb, 255 255 255) / <alpha-value>)',
         brand: {
           purple: '#6E2CF2',
           coral: '#FF5E5B',

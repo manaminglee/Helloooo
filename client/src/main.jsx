@@ -14,6 +14,13 @@ import './styles/helloooo-tokens.css';
 import './styles/helloooo-video-v2.css';
 import './styles/helloooo-group-v2.css';
 import './styles/helloooo-modes-v2.css';
+import './styles/theme-light.css';
+import { applyStoredTheme, onThemeChange } from './utils/theme';
+
+// Theme: index.html already set data-theme before paint; keep it in sync
+// with the stored choice, other tabs and (on "Auto") the OS setting.
+applyStoredTheme();
+onThemeChange(() => {});
 
 markIosPlatformClasses();
 armIosMediaUnlock();
