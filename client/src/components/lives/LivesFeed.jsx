@@ -9,6 +9,7 @@ import { MmIcon } from '../icons/MmIcon';
 import { VerifiedBadge } from '../icons/VerifiedBadge';
 import CreatorSearch from './CreatorSearch';
 import { Avatar, compact } from './LiveBits';
+import { HellooooLogo } from '../HellooooBrand';
 
 function elapsed(startedAt) {
   const mins = Math.max(0, Math.round((Date.now() - (startedAt || Date.now())) / 60000));
@@ -125,6 +126,7 @@ export default function LivesFeed({
   if (!isMobileLiveDevice()) {
     return (
       <div className="live-desktop-block">
+        <HellooooLogo size={56} className="hl-live-desk__logo" />
         <p style={{ fontSize: 18, fontWeight: 800 }}>Lives are mobile-only</p>
         <p style={{ color: 'rgba(255,255,255,0.55)', fontSize: 14, maxWidth: 300 }}>
           Open this page on your phone to watch and gift creators.
