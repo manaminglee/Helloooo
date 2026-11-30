@@ -1054,6 +1054,15 @@ function emitOnlineCount() {
 // Express app
 const app = express();
 app.set('trust proxy', clientIp.TRUST_PROXY_HOPS);
+// One client IP for every route: code that reads req.ip directly (rate
+// limits, uniqueness, logs) must agree with getClientIp() and the socket.
+app.use((req, _res, next) => {
+  const ip = clientIp.httpClientIp(req);
+  if (ip) {
+    try { Object.defineProperty(req, 'ip', { value: ip, configurable: true, enumerable: true }); } catch { /* keep express' value */ }
+  }
+  next();
+});
 
 // CSP was previously off entirely. The directives below are derived from what
 // the client actually loads, so an injected <script src> pointing at an
