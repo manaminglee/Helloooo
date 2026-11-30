@@ -12,6 +12,7 @@ import './styles/landing-v4.css';
 import './styles/ios-native.css';
 import './styles/helloooo-tokens.css';
 import './styles/helloooo-video-v2.css';
+import './styles/helloooo-group-v2.css';
 
 markIosPlatformClasses();
 armIosMediaUnlock();

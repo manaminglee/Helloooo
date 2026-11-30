@@ -49,6 +49,16 @@ const SHEETS = {
       'Camera blocked? Allow camera and microphone in your browser’s site settings, then press Try again.',
     ],
   },
+  groupHelp: {
+    title: 'Group video help',
+    icon: 'help',
+    items: [
+      'A group room holds up to 4 people — you plus 3 others.',
+      'Copy invite link sends people straight into this room while there is a free seat.',
+      'Mute, camera and screen share are in the bar at the bottom. Others see your mic and camera state on your tile.',
+      'Esc asks before you leave. Use the shield to report or block someone.',
+    ],
+  },
 };
 
 export function InfoSheet({ kind, onClose }) {

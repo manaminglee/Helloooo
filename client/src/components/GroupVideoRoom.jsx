@@ -33,6 +33,8 @@ import { MatchSuspendedNotice } from './MatchSuspendedNotice';
 import { useVideoPricing, priceLabel } from '../hooks/useVideoPricing';
 import { CreatorVerifiedMark } from './VideoSessionUI';
 import { MmIcon } from './icons/MmIcon';
+import { InfoSheet } from './video/VideoInfoSheets';
+import { PremiumSheet } from './video/PremiumSheet';
 import '../styles/video-overhaul.css';
 import { CountryFlag } from './CountryFlag';
 import { countryName } from '../utils/countryFlag';
@@ -183,7 +185,31 @@ function TileMicIcon({ muted }) {
   );
 }
 
-function VideoTile({ stream, isMe, isEmpty, isSearching, isActiveSpeaker = false, quality = 'good', handRaised = false, deskStyle = false, isMuted = false, hideTileMic = false, country = '' }) {
+function normalizeQuality(q) {
+  if (q === 'excellent' || q === 'good') return 'good';
+  if (q === 'fair') return 'fair';
+  if (q === 'poor' || q === 'lost') return 'poor';
+  return 'unknown';
+}
+
+function TileSignal({ quality }) {
+  const q = normalizeQuality(quality);
+  const level = q === 'good' ? 4 : q === 'fair' ? 3 : q === 'poor' ? 1 : 0;
+  const label = q === 'good' ? 'Good connection' : q === 'fair' ? 'Fair connection' : q === 'poor' ? 'Weak connection' : 'Measuring connection';
+  return (
+    <span className={`hl-signal hl-signal--${level}`} role="img" aria-label={label} title={label}>
+      {[1, 2, 3, 4].map((i) => (
+        <span key={i} className={i <= level ? 'mm-mobile-pip__signal-bar mm-mobile-pip__signal-bar--on' : 'mm-mobile-pip__signal-bar'} />
+      ))}
+    </span>
+  );
+}
+
+function VideoTile({
+  stream, isMe, isEmpty, isSearching, isActiveSpeaker = false, quality = 'good', handRaised = false,
+  deskStyle = false, isMuted = false, hideTileMic = false, country = '', label = '',
+  cameraOff = false, screenSharing = false, reconnecting = false, isHost = false, emptyAction = null, emptyHint = '',
+}) {
   const ref = useRef(null);
   const [streamTick, setStreamTick] = useState(0);
   const streamLive = hasPlayableVideo(stream);
@@ -218,7 +244,7 @@ function VideoTile({ stream, isMe, isEmpty, isSearching, isActiveSpeaker = false
 
   if (isSearching) {
     return (
-      <div className="video-tile flex flex-col items-center justify-center gap-3">
+      <div className="video-tile hl-gtile hl-gtile--empty">
         <VideoLogoPlaceholder label="Entering room…" compact />
       </div>
     );
@@ -226,82 +252,72 @@ function VideoTile({ stream, isMe, isEmpty, isSearching, isActiveSpeaker = false
 
   if (isEmpty) {
     return (
-      <div className={`video-tile min-h-0 min-w-0 overflow-hidden ${deskStyle ? 'mm-group-desk-tile' : ''}`}>
-        <VideoLogoPlaceholder label="Waiting for participant" compact />
-        <VideoWatermark />
+      <div className={`video-tile hl-gtile hl-gtile--empty min-h-0 min-w-0 overflow-hidden ${deskStyle ? 'mm-group-desk-tile' : ''}`}>
+        <div className="hl-gtile__empty">
+          <span className="hl-gtile__empty-icon" aria-hidden><MmIcon name="userPlus" size={22} /></span>
+          <p>Open seat</p>
+          {emptyHint && <span className="hl-gtile__empty-hint">{emptyHint}</span>}
+          {emptyAction}
+        </div>
       </div>
     );
   }
 
-  const tileLabel = isMe ? 'You' : 'Stranger';
-  // Where this person is, on the tile itself. The chat already says it once on
-  // join, but that scrolls away, and in a pod of four "which one is the
-  // stranger from Brazil" is otherwise unanswerable.
+  const tileLabel = label || (isMe ? 'You' : 'Guest');
+  // Where this person is, on the tile itself — in a pod of four "which one is
+  // the guest from Brazil" is otherwise unanswerable.
   const place = country ? countryName(country) : '';
+  const initial = (isMe ? 'Y' : (place || tileLabel).charAt(0) || 'G').toUpperCase();
 
   return (
-    <div className={`video-tile relative min-h-0 min-w-0 transition-all duration-500 overflow-hidden ${deskStyle ? 'mm-group-desk-tile' : ''} ${isMe ? 'mirror' : ''} ${isActiveSpeaker && !deskStyle ? 'ring-4 ring-violet-500/40 ring-inset shadow-[0_0_30px_rgba(184,151,255,0.2)] scale-[1.02] z-10' : deskStyle && isActiveSpeaker ? 'mm-group-desk-tile--speaking' : 'brightness-90 hover:brightness-100'}`}>
+    <div
+      className={`video-tile hl-gtile relative min-h-0 min-w-0 overflow-hidden ${deskStyle ? 'mm-group-desk-tile' : ''} ${isMe && !screenSharing ? 'mirror' : ''} ${isActiveSpeaker ? 'hl-gtile--speaking mm-group-desk-tile--speaking' : ''}`}
+      aria-label={`${tileLabel}${place ? `, ${place}` : ''}${isMuted ? ', muted' : ''}${cameraOff ? ', camera off' : ''}${isActiveSpeaker ? ', speaking' : ''}`}
+    >
       {stream ? (
-        <video ref={ref} autoPlay playsInline muted={isMe} className="absolute inset-0 w-full h-full object-cover bg-black" />
+        <video ref={ref} autoPlay playsInline muted={isMe} className={`absolute inset-0 w-full h-full bg-black ${screenSharing ? 'object-contain' : 'object-cover'} ${cameraOff ? 'opacity-0' : ''}`} />
       ) : (
         <VideoLogoPlaceholder label={isMe ? 'Camera starting…' : 'Connecting…'} compact />
       )}
-      {stream && !streamLive && (
-        <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/45 pointer-events-none">
-          <span className="text-[10px] font-black uppercase tracking-widest text-white/70">
-            {isMe ? 'Camera starting…' : 'Connecting…'}
-          </span>
+      {stream && !streamLive && !cameraOff && (
+        <div className="hl-gtile__state" role="status">
+          <span>{isMe ? 'Camera starting…' : 'Connecting…'}</span>
+        </div>
+      )}
+      {cameraOff && (
+        <div className="hl-gtile__camoff">
+          <span className="hl-gtile__avatar" aria-hidden>{initial}</span>
+          <span className="hl-gtile__camoff-label"><MmIcon name="cameraOff" size={14} /> Camera off</span>
+        </div>
+      )}
+      {reconnecting && (
+        <div className="hl-gtile__state hl-gtile__state--warn" role="status">
+          <span className="hl-dot hl-dot--search" aria-hidden /> Reconnecting…
         </div>
       )}
 
       <VideoWatermark />
 
       {handRaised && (
-        <div className="absolute top-4 left-4 z-20 animate-bounce">
-          <div className="w-8 h-8 rounded-xl bg-amber-500 flex items-center justify-center text-black text-xs shadow-lg shadow-amber-500/40">✋</div>
-        </div>
+        <div className="hl-gtile__hand" aria-label="Hand raised">✋</div>
       )}
 
-      {deskStyle && <span className="mm-group-desk-tile__live" aria-hidden />}
+      <div className="hl-gtile__top">
+        {screenSharing && <span className="hl-pill hl-pill--accent hl-gtile__badge"><MmIcon name="screenShare" size={13} /> Presenting</span>}
+        {isActiveSpeaker && <span className="hl-pill hl-pill--live hl-gtile__badge">Speaking</span>}
+        {!isMe && <TileSignal quality={quality} />}
+      </div>
 
-      {deskStyle && !hideTileMic && (
-        <div className={`mm-group-desk-tile__mic ${isMuted ? 'mm-group-desk-tile__mic--off' : ''}`} title={isMuted ? 'Muted' : 'Mic on'}>
-          <TileMicIcon muted={isMuted} />
-        </div>
-      )}
-
-      {deskStyle ? (
-        <div className="mm-group-desk-tile__tag">
-          <span className="mm-desk-dot mm-desk-dot--green" aria-hidden />
-          {!isMe && country && <CountryFlag country={country} size={13} title={place} />}
-          <span className="truncate">{tileLabel}</span>
-        </div>
-      ) : (
-      <div className="tile-label flex items-center justify-between gap-4">
-        <div className="flex items-center gap-1.5 min-w-0">
-          {!isMe && country && <CountryFlag country={country} size={13} title={place} />}
-          <button type="button" className="truncate max-w-[80px] text-left">
-            {tileLabel}
-          </button>
-          {isMe && <span className="text-[8px] opacity-50 ml-1 uppercase">(me)</span>}
-        </div>
-        {!isMe && (
-          <div className="flex items-center gap-1">
-            {[...Array(3)].map((_, i) => (
-              <div key={i} className={`w-1 h-3 rounded-full ${i === 2 && quality === 'poor' ? 'bg-white/10' : (i >= 1 && quality === 'fair' ? 'bg-white/10' : 'bg-emerald-500/80')}`} />
-            ))}
-          </div>
+      <div className="hl-gtile__tag mm-group-desk-tile__tag">
+        {!isMe && country && <CountryFlag country={country} size={13} title={place} />}
+        <span className="truncate">{tileLabel}</span>
+        {isHost && <span className="hl-gtile__host">Host</span>}
+        {!hideTileMic && (
+          <span className={`hl-gtile__mic${isMuted ? ' is-off' : ''}`} title={isMuted ? 'Muted' : 'Mic on'}>
+            <MmIcon name={isMuted ? 'micOff' : 'mic'} size={13} />
+          </span>
         )}
       </div>
-      )}
-
-      {isActiveSpeaker && !deskStyle && (
-        <div className="absolute top-2 right-2 flex items-center gap-1 px-2 py-0.5 rounded-full bg-violet-500 text-black text-[7px] font-black uppercase tracking-widest animate-pulse shadow-lg">
-          <svg className="w-2.5 h-2.5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z" /><path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z" /></svg>
-          Speaking
-        </div>
-      )}
-
     </div>
   );
 }
@@ -317,7 +333,7 @@ const EMOJIS_3D = [
   { char: '👑', url: 'https://fonts.gstatic.com/s/e/notoemoji/latest/1f451/512.webp' },
 ];
 
-export default function GroupVideoRoom({ roomId: roomIdProp, interest: interestProp, nickname, isCreator = false, myCountry, socket, isQueuing, onLeave, onFindNewPod, onJoined, coinState, adsEnabled = false, adScripts = {}, registered = false, currentActiveSeconds = 0, conversationMode = 'free', topicContract = 'chill', calmMode: calmModeProp = false }) {
+export default function GroupVideoRoom({ roomId: roomIdProp, interest: interestProp, nickname, isCreator = false, myCountry, socket, isQueuing, onLeave, onFindNewPod, onJoined, coinState, adsEnabled = false, adScripts = {}, registered = false, currentActiveSeconds = 0, conversationMode = 'free', topicContract = 'chill', calmMode: calmModeProp = false, isPro = false }) {
   const { balance = 0, streak = 0, canClaim = false, nextClaim = 0, claimCoins = () => { } } = coinState || {};
   const { iceServers } = useIceServers();
   const roomIdRef = useRef(null);
@@ -353,6 +369,7 @@ export default function GroupVideoRoom({ roomId: roomIdProp, interest: interestP
   const pendingPeersRef = useRef([]);
   const pendingOffersRef = useRef([]);
   const peerNicksRef = useRef(new Map());
+  const announcedPeersRef = useRef(new Set());
   const peerCountriesRef = useRef(new Map());
   const peerCreatorsRef = useRef(new Map());
   const hasJoinedRef = useRef(false);
@@ -423,6 +440,25 @@ export default function GroupVideoRoom({ roomId: roomIdProp, interest: interestP
   const [calmMode, setCalmMode] = useState(calmModeProp);
   const [sfuEnabled, setSfuEnabled] = useState(false);
   const [sfuRoomId, setSfuRoomId] = useState(null);
+  // v2 call chrome
+  const [peerMedia, setPeerMedia] = useState(() => new Map()); // socketId -> { muted, cameraOff, screenSharing }
+  const [callToasts, setCallToasts] = useState([]);
+  const [sideTab, setSideTab] = useState('chat');
+  const [showLeaveConfirm, setShowLeaveConfirm] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [roomNotice, setRoomNotice] = useState(null); // { kind: 'full' | 'ended', message }
+  const [infoSheet, setInfoSheet] = useState(null);
+  const [premiumOpen, setPremiumOpen] = useState(false);
+  const [inviteCopied, setInviteCopied] = useState(false);
+  const [joinedRoom, setJoinedRoom] = useState(false);
+  const callRootRef = useRef(null);
+  const screenTrackRef = useRef(null);
+  const pushCallToast = useCallback((text, tone = 'info') => {
+    if (!text) return;
+    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    setCallToasts((prev) => [...prev.slice(-2), { id, text, tone }]);
+    setTimeout(() => setCallToasts((prev) => prev.filter((t) => t.id !== id)), 3600);
+  }, []);
   const sfuEnabledRef = useRef(false);
   useEffect(() => { sfuEnabledRef.current = sfuEnabled; }, [sfuEnabled]);
 
@@ -490,6 +526,10 @@ export default function GroupVideoRoom({ roomId: roomIdProp, interest: interestP
           nickname: 'Anonymous',
           country: '',
           isCreator: false,
+          muted: !!r.muted,
+          cameraOff: !!r.cameraOff,
+          screenSharing: !!r.screenSharing,
+          quality: r.quality,
         };
       });
     });
@@ -536,7 +576,9 @@ export default function GroupVideoRoom({ roomId: roomIdProp, interest: interestP
 
   useEffect(() => {
     setShowChat(true);
-    setChatCollapsed(false);
+    // The side panel opens by default only where it sits beside the grid;
+    // on phones and tablets it would cover the people you came to see.
+    setChatCollapsed(typeof window !== "undefined" && window.innerWidth < 1024);
   }, [isMobile]);
 
   useChatSwipeCollapse(chatPanelRef, () => isMobile && setChatCollapsed(true));
@@ -1359,6 +1401,8 @@ export default function GroupVideoRoom({ roomId: roomIdProp, interest: interestP
         } catch { /* ignore */ }
       }
       if (data.interest) setDisplayInterest(data.interest);
+      setJoinedRoom(true);
+      setQueuePos(null);
       setIsHost((data.participantCount || 1) === 1);
       setRoomMeta((prev) => ({
         ...prev,
@@ -1438,11 +1482,18 @@ export default function GroupVideoRoom({ roomId: roomIdProp, interest: interestP
       if (data.nickname) peerNicksRef.current.set(data.socketId, data.nickname);
       if (data.country) peerCountriesRef.current.set(data.socketId, data.country);
       if (data.isCreator) peerCreatorsRef.current.set(data.socketId, true);
-      setMessages((prev) => [
-        ...prev.filter((x) => x.kind !== 'match-searching'),
-        connectedMessage(data.country, { group: true }),
-      ]);
-      playConnectSound();
+      // The server can repeat user-joined for the same socket (renegotiation,
+      // LiveKit reconnects); announce each person once.
+      const announced = announcedPeersRef.current;
+      if (!data.socketId || !announced.has(data.socketId)) {
+        if (data.socketId) announced.add(data.socketId);
+        setMessages((prev) => [
+          ...prev.filter((x) => x.kind !== 'match-searching'),
+          connectedMessage(data.country, { group: true }),
+        ]);
+        pushCallToast(data.country ? `Someone from ${countryName(data.country)} joined` : 'Someone joined the room', 'join');
+        playConnectSound();
+      }
 
       setPeers((prev) => {
         const isKnown = prev.some((p) => p.socketId === data.socketId);
@@ -1500,6 +1551,7 @@ export default function GroupVideoRoom({ roomId: roomIdProp, interest: interestP
         // Read the country before the maps are cleared — the goodbye line needs it.
         const goneCountry = peerCountriesRef.current.get(sid);
         peerNicksRef.current.delete(sid);
+        announcedPeersRef.current.delete(sid);
         peerCountriesRef.current.delete(sid);
         peerCreatorsRef.current.delete(sid);
         setReconnectingPeers((prev) => {
@@ -1508,6 +1560,8 @@ export default function GroupVideoRoom({ roomId: roomIdProp, interest: interestP
           return n;
         });
         setMessages((m) => [...m, leftMessage(goneCountry)]);
+        setPeerMedia((prev) => { if (!prev.has(sid)) return prev; const n = new Map(prev); n.delete(sid); return n; });
+        pushCallToast('Someone left the room', 'leave');
         playDisconnectSound();
         cleanupAudioAnalyzer(sid);
       }
@@ -1548,11 +1602,13 @@ export default function GroupVideoRoom({ roomId: roomIdProp, interest: interestP
 
     const onSystemMsg = (data) => setMessages((m) => [...m, { id: nextMsgId('sys'), system: true, text: `📢 ADMIN: ${data.message}`, ts: Date.now() }]);
     const onRoomEndedByAdmin = (data) => {
+      setRoomNotice({ kind: 'ended', message: data?.message || 'This room was closed by a moderator.' });
       showChatNotice(data?.message || '⚠️ This session was terminated by administrative protocol.');
       setTimeout(() => handleLeaveRoomRef.current?.(), 2000);
     };
 
     const onSessionTerminatedByAdmin = (data) => {
+      setRoomNotice({ kind: 'ended', message: data?.message || 'Your session was ended by a moderator.' });
       showChatNotice(data?.message || '⚠️ Your session was terminated by a moderator.');
       setTimeout(() => handleLeaveRoomRef.current?.(), 2500);
     };
@@ -1639,6 +1695,7 @@ export default function GroupVideoRoom({ roomId: roomIdProp, interest: interestP
       showChatNotice(data?.message || 'Something went wrong.');
     };
     const onRoomFull = (data) => {
+      setRoomNotice({ kind: 'full', message: data?.message || 'This room is full.' });
       showChatNotice(data?.message || 'This room is full. Try another hub or wait.');
       setTimeout(() => handleLeaveRoomRef.current?.(), 2500);
     };
@@ -1668,6 +1725,11 @@ export default function GroupVideoRoom({ roomId: roomIdProp, interest: interestP
     socket.on('room-full', onRoomFull);
     socket.on('waiting-in-group-queue', onQueueWait);
     socket.on('hand-raise', onHandRaise);
+    const onGroupMediaState = ({ socketId: sid, muted: m, cameraOff: c, screenSharing: sh }) => {
+      if (!sid) return;
+      setPeerMedia((prev) => new Map(prev).set(sid, { muted: !!m, cameraOff: !!c, screenSharing: !!sh }));
+    };
+    socket.on('group-media-state', onGroupMediaState);
     socket.on('room-reaction', onRoomReaction);
     socket.on('peer-recording-status', onPeerRecording);
     socket.on('creator-live-status', onCreatorLive);
@@ -1676,6 +1738,7 @@ export default function GroupVideoRoom({ roomId: roomIdProp, interest: interestP
       socket.off('3d-emoji', on3dEmoji);
       socket.off('media-message', onMediaMessage);
       socket.off('hand-raise', onHandRaise);
+      socket.off('group-media-state', onGroupMediaState);
       socket.off('room-reaction', onRoomReaction);
       socket.off('peer-recording-status', onPeerRecording);
       socket.off('creator-live-status', onCreatorLive);
@@ -1700,10 +1763,56 @@ export default function GroupVideoRoom({ roomId: roomIdProp, interest: interestP
     }
   };
 
-  const copyRoomLink = () => {
-    const url = window.location.href;
-    navigator.clipboard.writeText(url);
-    showChatNotice('Meeting link copied to clipboard! 📋');
+  const inviteUrl = () => {
+    const rid = roomIdRef.current || roomId;
+    return rid ? `${window.location.origin}/join/${encodeURIComponent(rid)}` : window.location.origin;
+  };
+
+  const copyRoomLink = async () => {
+    const url = inviteUrl();
+    let ok = false;
+    try {
+      await navigator.clipboard.writeText(url);
+      ok = true;
+    } catch {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = url;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        ok = document.execCommand('copy');
+        ta.remove();
+      } catch { /* ignore */ }
+    }
+    pushCallToast(ok ? 'Invite link copied — send it to up to 3 people' : `Copy this link: ${url}`, ok ? 'success' : 'info');
+    if (ok) {
+      setInviteCopied(true);
+      setTimeout(() => setInviteCopied(false), 2200);
+    }
+  };
+
+  const shareInviteLink = async () => {
+    const url = inviteUrl();
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: 'Join my Helloooo group video', text: 'Join my group video on Helloooo — up to 4 people.', url });
+        return;
+      } catch (e) {
+        if (e?.name === 'AbortError') return;
+      }
+    }
+    copyRoomLink();
+  };
+
+  const toggleFullscreen = () => {
+    const el = callRootRef.current;
+    try {
+      if (document.fullscreenElement) document.exitFullscreen?.();
+      else el?.requestFullscreen?.();
+    } catch { /* unsupported */ }
   };
 
   const generateRandomRoom = () => {
@@ -1755,31 +1864,82 @@ export default function GroupVideoRoom({ roomId: roomIdProp, interest: interestP
     reader.readAsDataURL(file);
   };
 
+  const restoreCameraTrack = () => {
+    const restore = outboundStream?.getVideoTracks()?.[0] || rawLocalStream?.getVideoTracks()?.[0];
+    if (restore) replaceOutgoingVideoTracks(peerConnectionsRef.current, restore);
+  };
+
+  const stopScreenShare = async () => {
+    if (sfuEnabledRef.current) {
+      try { await livekit.setScreenShareEnabled(false); } catch { /* ignore */ }
+      setIsScreenSharing(false);
+      return;
+    }
+    const t = screenTrackRef.current;
+    screenTrackRef.current = null;
+    try { t?.stop(); } catch { /* ignore */ }
+    setIsScreenSharing(false);
+    restoreCameraTrack();
+  };
+
   const startScreenShare = async () => {
-    if (balance < 50) { showChatNotice('⚠️ Need 50 coins for Screen Share!'); return; }
+    if (isScreenSharing) { await stopScreenShare(); return; }
+    if (!navigator.mediaDevices?.getDisplayMedia) { pushCallToast('Screen sharing is not supported on this device'); return; }
+    if (balance < 50) { showChatNotice('⚠️ Need 50 coins for Screen Share!'); pushCallToast('Screen share needs 50 coins'); return; }
+    if (sfuEnabledRef.current) {
+      try {
+        const sharing = await livekit.setScreenShareEnabled(true);
+        if (sharing) {
+          setIsScreenSharing(true);
+          socket.emit('spend-coins', { reason: 'screenshare' });
+          pushCallToast('You are sharing your screen', 'success');
+        }
+      } catch (e) {
+        mmDebug('screenshare.sfu.err', e);
+      }
+      return;
+    }
     try {
       const stream = await navigator.mediaDevices.getDisplayMedia({ video: true });
       const track = stream.getVideoTracks()[0];
+      screenTrackRef.current = track;
 
       for (const pc of peerConnectionsRef.current.values()) {
-        const sender = pc.getSenders().find(s => s.track.kind === 'video');
+        const sender = pc.getSenders().find((sd) => sd.track?.kind === 'video');
         if (sender) sender.replaceTrack(track);
       }
 
       setIsScreenSharing(true);
+      pushCallToast('You are sharing your screen', 'success');
       // Server price table authoritatively charges for reason 'screenshare' (50)
       socket.emit('spend-coins', { reason: 'screenshare' });
       track.onended = () => {
+        screenTrackRef.current = null;
         setIsScreenSharing(false);
-        const restore = outboundStream?.getVideoTracks()?.[0] || rawLocalStream?.getVideoTracks()?.[0];
-        if (restore) {
-          replaceOutgoingVideoTracks(peerConnectionsRef.current, restore);
-        }
+        restoreCameraTrack();
       };
     } catch (e) {
       mmDebug('screenshare.err', e);
     }
   };
+
+  // Keep the button honest if the browser's own "Stop sharing" ends an SFU share.
+  useEffect(() => {
+    if (sfuEnabled && isScreenSharing && !livekit.screenSharing) setIsScreenSharing(false);
+  }, [sfuEnabled, isScreenSharing, livekit.screenSharing]);
+
+  // Tell the room about our mic / camera / screen state (re-sent when people join).
+  useEffect(() => {
+    const rid = roomIdRef.current || roomId;
+    if (!socket || !rid || !joinedRoom) return;
+    socket.emit('group-media-state', { roomId: rid, muted, cameraOff, screenSharing: isScreenSharing });
+  }, [socket, roomId, joinedRoom, muted, cameraOff, isScreenSharing, participantCount]);
+
+  useEffect(() => {
+    const onFs = () => setIsFullscreen(!!document.fullscreenElement);
+    document.addEventListener('fullscreenchange', onFs);
+    return () => document.removeEventListener('fullscreenchange', onFs);
+  }, []);
 
   // AI Translation Hook
   useEffect(() => {
@@ -1845,7 +2005,9 @@ export default function GroupVideoRoom({ roomId: roomIdProp, interest: interestP
   // Keyboard shortcut - Escape to leave
   useEffect(() => {
     const handler = (e) => {
-      if (e.key === 'Escape') handleLeaveRoom();
+      if (e.key !== 'Escape') return;
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+      setShowLeaveConfirm(true);
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
@@ -1926,7 +2088,7 @@ export default function GroupVideoRoom({ roomId: roomIdProp, interest: interestP
               <button
                 type="button"
                 onClick={requestMediaAccess}
-                className="min-h-[48px] px-8 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm"
+                className="hl-btn hl-btn--primary min-h-[52px] px-8 text-base"
               >
                 Start camera & microphone
               </button>
@@ -1958,396 +2120,365 @@ export default function GroupVideoRoom({ roomId: roomIdProp, interest: interestP
         </div>
       )}
 
-      {desktopLayout ? (
-        <>
-          <header className="mm-group-desk-header">
-            <div className="mm-group-desk-header__left">
-              <div className="mm-group-desk-header__room">
-                <span className="mm-group-desk-header__room-icon" aria-hidden>
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
-                </span>
-                <h1 className="mm-group-desk-header__title">Room: {roomTitle}</h1>
-              </div>
-              <div className="mm-group-desk-header__meta">
-                <span className="mm-group-desk-header__meta-item">
-                  <svg className="w-4 h-4 opacity-60" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
-                  {participantCount} Participants
-                </span>
-                <span className="mm-group-desk-header__meta-item">
-                  <DeskSignalBars level={connLevel} />
-                  {connLabel}
-                </span>
-                {sfuEnabled && (
-                  <span className="mm-group-desk-header__meta-item" title="Selective Forwarding Unit">
-                    {livekit.connected ? 'LiveKit SFU' : 'SFU…'}
-                  </span>
-                )}
-              </div>
-            </div>
-            <div className="mm-group-desk-header__actions">
-              {!isCreator && peers.some((p) => p.isCreator) && (
-                <button type="button" className="mm-group-desk-header__btn" onClick={() => setShowGiftDrawer(true)}>
-                  🎁 Gift
-                </button>
-              )}
-              {isCreator && (
-                <CoinBadge balance={balance} streak={streak} canClaim={canClaim} nextClaim={nextClaim ?? 0} claimCoins={claimCoins} registered={registered} currentActiveSeconds={currentActiveSeconds} isCreator={isCreator} />
-              )}
-              <button type="button" className="mm-group-desk-header__btn" onClick={() => setShowReportModal(true)}>
-                <svg className="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>
-                Safety
-              </button>
-              <button type="button" className="mm-group-desk-header__btn" onClick={() => setShowDevicePicker(true)}>
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
-                Settings
-              </button>
-              <button type="button" className="mm-desk-icon-btn" onClick={() => setShowMoreMenu(true)} title="More" aria-label="More">⋯</button>
-            </div>
-          </header>
-          {(isHost || roomMeta.creatorHost) && (
-            <div className="mm-group-host-tools px-4">
-              {roomMeta.creatorHost && <CreatorVerifiedMark show handle={roomMeta.creatorHost.handle} />}
-              <span className="text-xs text-white/50">{participantCount}/{roomMeta.maxSize} seats{roomMeta.isPrivate ? ' · private' : ''}</span>
-              {isHost && isCreator && (
-                <>
-                  <button type="button" onClick={() => socket.emit('group-video:configure', { roomId: roomIdRef.current || roomId, branded: true, roomTitle: displayInterest })}>
-                    Brand as creator room
-                  </button>
-                  <button type="button" onClick={() => socket.emit('group-video:configure', { roomId: roomIdRef.current || roomId, maxSize: videoPricing.groupVideo.extraLargeMaxSize })}>
-                    Open {videoPricing.groupVideo.extraLargeMaxSize} seats{videoPricing.enabled ? ` · ${priceLabel(videoPricing, videoPricing.groupVideo.extraLargeRoomCoins)}` : ''}
-                  </button>
-                  <button type="button" onClick={() => socket.emit('group-video:configure', { roomId: roomIdRef.current || roomId, isPrivate: !roomMeta.isPrivate })}>
-                    {roomMeta.isPrivate ? 'Make public' : `Make private${videoPricing.enabled ? ` · ${priceLabel(videoPricing, videoPricing.groupVideo.privateRoomCoins)}` : ''}`}
-                  </button>
-                </>
-              )}
-            </div>
-          )}
+      {(() => {
+        const remotePeers = peers.slice(0, 3);
+        const mediaOf = (p) => (sfuEnabled ? p : (peerMedia.get(p.socketId) || {}));
+        const qualityOf = (p) => (sfuEnabled ? p.quality : connectionQuality.get(p.socketId)) || 'unknown';
+        const speakerId = sfuEnabled ? (livekit.activeSpeakers?.[0] || null) : activeSpeakerId;
+        const guestLabel = (p, i) => (p.country ? `Guest · ${countryName(p.country)}` : `Guest ${i + 1}`);
+        const openSeats = Math.max(0, 3 - remotePeers.length);
+        const callPhase = !joinedRoom ? (queuePos != null ? 'queue' : 'creating') : participantCount <= 1 ? 'waiting' : 'live';
+        const reconnectingAll = (sfuEnabled && livekit.reconnecting) || p2pHealth === 'failed';
+        const connTone = reconnectingAll ? 'bad' : connLevel >= 4 ? 'good' : connLevel >= 2 ? 'fair' : 'bad';
+        const connText = reconnectingAll ? 'Reconnecting…' : connLevel >= 4 ? 'Stable connection' : connLevel >= 2 ? 'Unstable connection' : 'Poor connection';
+        const panelOpen = !chatCollapsed;
+        const roomName = roomMeta.roomTitle || roomTitle;
+        const inviteBtn = (
+          <button type="button" className="hl-btn hl-btn--primary hl-gtile__invite" onClick={copyRoomLink}>
+            <MmIcon name={inviteCopied ? 'check' : 'link'} size={16} /> {inviteCopied ? 'Link copied' : 'Copy invite link'}
+          </button>
+        );
+        const openPanel = (tab) => {
+          setSideTab(tab);
+          if (chatCollapsed) toggleGroupChat();
+        };
 
-
-          <main className={`mm-group-desk-body ${chatCollapsed ? 'mm-group-desk-body--chat-collapsed' : ''}`}>
-            <div className="mm-group-desk-stage">
-              {isRecording && isCreator && <RecordingIndicator />}
-              {youtubeLive.isLive && isCreator && (
-                <div className="absolute top-4 right-4 z-[100] flex items-center gap-2 px-3 py-1.5 rounded-full bg-rose-600/25 border border-rose-500/40 backdrop-blur-md">
-                  <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
-                  <span className="text-[9px] font-black uppercase tracking-[0.2em] text-rose-300">Live</span>
-                </div>
-              )}
-              <FloatingVideoReactions reactions={localReactions.map((r) => ({ id: r.id, emoji: r.emoji, x: r.x, y: r.y }))} />
-              <div className="mm-group-desk-grid">
-                <VideoTile
-                  deskStyle
-                  isMe
-                  stream={outboundStream}
-                  isActiveSpeaker={activeSpeakerId === 'local'}
-                  handRaised={handRaised}
-                  isMuted={muted}
-                />
-                {peers.slice(0, 3).map((p) => (
-                  <VideoTile
-                    key={p.socketId}
-                    deskStyle
-                    stream={p.stream}
-                    isActiveSpeaker={activeSpeakerId === p.socketId}
-                    quality={connectionQuality.get(p.socketId) || 'good'}
-                    handRaised={remoteRaisedHands.has(p.socketId)}
-                    country={p.country}
-                  />
-                ))}
-                {Array.from({ length: Math.max(0, 3 - peers.length) }).map((_, i) => (
-                  <VideoTile key={`empty-${i}`} deskStyle isEmpty />
-                ))}
-              </div>
-            </div>
-
-            {!chatCollapsed && (
-            <aside ref={chatPanelRef} className="mm-group-desk-chat">
-              <div className="mm-group-desk-chat__head">
-                <span className="mm-group-desk-chat__head-title">Group Chat</span>
-                <div className="mm-group-desk-chat__head-actions">
-                  <span className="inline-flex items-center gap-1">
-                    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
-                    {participantCount}
-                  </span>
-                  {PHASE_3_PRO.miniChatGames && (roomIdRef.current || roomId) && (
-                    <button type="button" onClick={() => setShowGameModal(true)} className="opacity-60 hover:opacity-100" title="Mini game">🎲</button>
-                  )}
-                  <button type="button" onClick={() => setChatCollapsed(true)} className="opacity-60 hover:opacity-100" title="Close chat" aria-label="Close chat">✕</button>
-                </div>
-              </div>
-              <div id="group-video-chat-messages" className="mm-group-desk-chat__messages custom-scrollbar">
-                <GroupChatFadeNotice text={chatNotice} noticeKey={chatNoticeKey} />
-                {messages.map((m, i) => (
-                  <GroupDeskChatRow key={m.id || i} m={m} isMe={!m.system && m.socketId === socket?.id} />
-                ))}
-                <div ref={chatEndRef} />
-              </div>
-              <div className="mm-group-desk-chat__input-row">
-                <input
-                  type="text"
-                  value={chatInput}
-                  onChange={(e) => setChatInput(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && sendMessage()}
-                  className="mm-group-desk-chat__input"
-                  placeholder="Type a message..."
-                />
-                <button type="button" className="mm-group-desk-chat__emoji" onClick={() => setShowEmojiPicker((v) => !v)} aria-label="Emoji"><MmIcon name="smile" size={18} /></button>
-                <button type="button" onClick={sendMessage} className="mm-group-desk-chat__send" aria-label="Send">
-                  <MmIcon name="send" size={16} />
-                </button>
-              </div>
-            </aside>
-            )}
-          </main>
-
-          <footer className="mm-group-desk-toolbar">
-            <button type="button" className={`mm-group-desk-tool ${muted ? 'mm-group-desk-tool--off' : ''}`} onClick={toggleMute}>
-              <TileMicIcon muted={muted} />
-              Mic
-              <span className="mm-group-desk-tool__chev">▾</span>
-            </button>
-            <button type="button" className={`mm-group-desk-tool ${cameraOff ? 'mm-group-desk-tool--off' : ''}`} onClick={toggleCamera}>
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg>
-              Camera
-              <span className="mm-group-desk-tool__chev">▾</span>
-            </button>
-            <button type="button" className={`mm-group-desk-tool ${isScreenSharing ? 'mm-group-desk-tool--active' : ''}`} onClick={startScreenShare}>
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
-              Share
-              <span className="mm-group-desk-tool__chev">▾</span>
-            </button>
-            <button type="button" className={`mm-group-desk-tool ${!chatCollapsed ? 'mm-group-desk-tool--active' : ''}`} onClick={toggleGroupChat}>
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" /></svg>
-              Chat
-              {chatUnread > 0 && chatCollapsed && <span className="mm-group-desk-tool__dot" />}
-            </button>
-            <button type="button" className="mm-group-desk-tool" title={`${participantCount} participants`}>
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
-              Participants
-              <span className="mm-group-desk-tool__badge">{participantCount}</span>
-            </button>
-            <button type="button" className="mm-group-desk-tool mm-group-desk-tool--leave" onClick={handleLeaveRoom}>
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 8l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2M5 3a2 2 0 00-2 2v1c0 8.284 6.716 15 15 15h1a2 2 0 002-2v-3.28a1 1 0 00-.684-.948l-4.493-1.498a1 1 0 00-1.21.502l-1.13 2.257a11.042 11.042 0 01-5.516-5.517l2.257-1.128a1 1 0 00.502-1.21L9.228 3.683A1 1 0 008.279 3H5z" /></svg>
-              Leave
-            </button>
-            {isCreator && (
-              <>
-                <button
-                  type="button"
-                  className={`mm-group-desk-tool mm-group-desk-tool--rec ${isRecording ? 'mm-group-desk-tool--rec-on' : ''}`}
-                  onClick={isRecording ? stopRecording : startRecording}
-                >
-                  <span className={`w-2.5 h-2.5 rounded-full ${isRecording ? 'bg-rose-500 animate-pulse' : 'border-2 border-current'}`} />
-                  Record
-                </button>
-                <button
-                  type="button"
-                  className={`mm-group-desk-tool ${youtubeLive.isLive ? 'mm-group-desk-tool--rec-on' : ''}`}
-                  onClick={() => (youtubeLive.isLive ? stopYoutubeLive() : setShowLiveModal(true))}
-                >
-                  <span className={`w-2.5 h-2.5 rounded-full ${youtubeLive.isLive ? 'bg-rose-500 animate-pulse' : 'bg-rose-500/60'}`} />
-                  {youtubeLive.isLive ? 'Live' : 'Go Live'}
-                </button>
-                <button type="button" className="mm-group-desk-tool" onClick={() => setShowRenameModal(true)} title="Specialize room topic">
-                  ✏️ Topic
-                </button>
-              </>
-            )}
-          </footer>
-        </>
-      ) : (
-        <>
-          <header className="mm-group-mobile-header">
-            <button type="button" className="mm-group-mobile-header__back" onClick={handleLeaveRoom} aria-label="Leave room">
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
-            </button>
-            <div className="mm-group-mobile-header__brand">
-              <img src="/favicon.svg" alt="Helloooo" className="mm-group-mobile-header__logo" />
-              <div className="mm-group-mobile-header__titles">
-                <HellooooBrand size="sm" className="mm-group-mobile-header__name" />
-                <span className="mm-group-mobile-header__sub">2×2 Group Video Chat</span>
-              </div>
-            </div>
-            <div className="mm-group-mobile-header__actions">
-              <button type="button" className="mm-group-mobile-header__icon" onClick={() => setShowReportModal(true)} aria-label="Safety">
-                <svg className="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>
-              </button>
-              <button type="button" className="mm-group-mobile-header__icon" onClick={() => setShowMoreMenu(true)} aria-label="More">⋯</button>
-            </div>
-            <div className="mm-group-mobile-header__status">
-              <span className="mm-desk-dot mm-desk-dot--green" aria-hidden />
-              {sfuEnabled ? (livekit.connected ? 'LiveKit SFU' : 'SFU…') : 'Connected'}
-              <span className="mm-group-mobile-header__timer">{formatTimerLong(connectedSecs)}</span>
-            </div>
-          </header>
-
-          <main className={`mm-group-mobile-main ${!chatCollapsed ? 'mm-group-mobile-main--chat-open' : ''}`}>
-            <div className="mm-group-mobile-grid">
-              {isRecording && isCreator && <RecordingIndicator />}
-              {youtubeLive.isLive && isCreator && (
-                <div className="absolute top-4 right-4 z-[100] flex items-center gap-2 px-3 py-1.5 rounded-full bg-rose-600/25 border border-rose-500/40 backdrop-blur-md">
-                  <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
-                  <span className="text-[9px] font-black uppercase tracking-[0.2em] text-rose-300">Live</span>
-                </div>
-              )}
-              <FloatingVideoReactions reactions={localReactions.map((r) => ({ id: r.id, emoji: r.emoji, x: r.x, y: r.y }))} />
-              <VideoTile
-                deskStyle
-                hideTileMic
-                isMe
-                stream={outboundStream}
-                isActiveSpeaker={activeSpeakerId === 'local'}
-                handRaised={handRaised}
-                isMuted={muted}
-              />
-              {peers.slice(0, 3).map((p) => (
+        const tiles = (
+          <div className={`hl-ggrid hl-ggrid--n${1 + remotePeers.length}`}>
+            <VideoTile
+              deskStyle
+              isMe
+              label="You"
+              stream={outboundStream}
+              isActiveSpeaker={speakerId === 'local'}
+              handRaised={handRaised}
+              isMuted={muted}
+              cameraOff={cameraOff}
+              screenSharing={isScreenSharing && !sfuEnabled}
+              isHost={isHost}
+            />
+            {remotePeers.map((p, i) => {
+              const m = mediaOf(p);
+              return (
                 <VideoTile
                   key={p.socketId}
                   deskStyle
-                  hideTileMic
+                  label={guestLabel(p, i)}
                   stream={p.stream}
-                  isActiveSpeaker={activeSpeakerId === p.socketId}
-                  quality={connectionQuality.get(p.socketId) || 'good'}
+                  isActiveSpeaker={speakerId === p.socketId}
+                  quality={qualityOf(p)}
                   handRaised={remoteRaisedHands.has(p.socketId)}
                   country={p.country}
+                  isMuted={!!m.muted}
+                  cameraOff={!!m.cameraOff}
+                  screenSharing={!!m.screenSharing}
+                  reconnecting={reconnectingPeers.has(p.socketId)}
                 />
-              ))}
-              {Array.from({ length: Math.max(0, 3 - peers.length) }).map((_, i) => (
-                <VideoTile key={`mob-empty-${i}`} deskStyle hideTileMic isEmpty />
-              ))}
-            </div>
+              );
+            })}
+            {Array.from({ length: openSeats }).map((_, i) => (
+              <VideoTile
+                key={`empty-${i}`}
+                deskStyle
+                isEmpty
+                emptyHint={i === 0 ? (callPhase === 'waiting' ? 'Waiting for people to join' : 'Someone can still join') : ''}
+                emptyAction={i === 0 ? inviteBtn : null}
+              />
+            ))}
+          </div>
+        );
 
-            <div ref={chatPanelRef} className={`mm-group-mobile-chat ${chatCollapsed ? 'mm-group-mobile-chat--collapsed' : ''}`}>
-              <button
-                type="button"
-                className="mm-group-mobile-chat__head"
-                onClick={() => setChatCollapsed((c) => !c)}
-                aria-expanded={!chatCollapsed}
-              >
-                <span className="mm-group-mobile-chat__head-left">
-                  <svg className="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" /></svg>
-                  Group Chat
-                  <span className="mm-group-mobile-chat__count">
-                    <svg className="w-3 h-3 opacity-60" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
-                    {participantCount}
+        const participantsList = (
+          <ul className="hl-plist" aria-label="Participants">
+            <li className="hl-plist__row">
+              <span className="hl-plist__avatar">Y</span>
+              <span className="hl-plist__name">You{isHost ? <em> · Host</em> : null}</span>
+              <span className="hl-plist__icons">
+                <MmIcon name={muted ? 'micOff' : 'mic'} size={15} className={muted ? 'is-off' : ''} />
+                <MmIcon name={cameraOff ? 'cameraOff' : 'camera'} size={15} className={cameraOff ? 'is-off' : ''} />
+              </span>
+            </li>
+            {remotePeers.map((p, i) => {
+              const m = mediaOf(p);
+              return (
+                <li key={p.socketId} className={`hl-plist__row${speakerId === p.socketId ? ' is-speaking' : ''}`}>
+                  <span className="hl-plist__avatar">{p.country ? <CountryFlag country={p.country} size={16} /> : 'G'}</span>
+                  <span className="hl-plist__name">{guestLabel(p, i)}{remoteRaisedHands.has(p.socketId) ? ' ✋' : ''}</span>
+                  <span className="hl-plist__icons">
+                    <MmIcon name={m.muted ? 'micOff' : 'mic'} size={15} className={m.muted ? 'is-off' : ''} />
+                    <MmIcon name={m.cameraOff ? 'cameraOff' : 'camera'} size={15} className={m.cameraOff ? 'is-off' : ''} />
+                    <button type="button" className="hl-plist__report" onClick={() => { setReportTargetSid(p.socketId); setShowReportModal(true); }} aria-label={`Report ${guestLabel(p, i)}`}>
+                      <MmIcon name="flag" size={14} />
+                    </button>
                   </span>
-                  {chatUnread > 0 && <span className="mm-group-mobile-chat__unread">{chatUnread > 9 ? '9+' : chatUnread}</span>}
-                </span>
-                <span className={`mm-group-mobile-chat__chev ${chatCollapsed ? '' : 'mm-group-mobile-chat__chev--open'}`}>⌃</span>
-              </button>
+                </li>
+              );
+            })}
+            {Array.from({ length: openSeats }).map((_, i) => (
+              <li key={`open-${i}`} className="hl-plist__row hl-plist__row--open">
+                <span className="hl-plist__avatar"><MmIcon name="userPlus" size={15} /></span>
+                <span className="hl-plist__name">Open seat</span>
+              </li>
+            ))}
+            <li className="hl-plist__invite">
+              <button type="button" className="hl-btn hl-btn--ghost" onClick={copyRoomLink}><MmIcon name="link" size={16} /> {inviteCopied ? 'Link copied' : 'Copy invite link'}</button>
+            </li>
+          </ul>
+        );
 
-              {!chatCollapsed && (
-                <>
-                  <div id="group-video-chat-messages" className="mm-group-mobile-chat__messages custom-scrollbar">
-                    <GroupChatFadeNotice text={chatNotice} noticeKey={chatNoticeKey} />
-                    {messages.map((m, i) => (
-                      <GroupDeskChatRow key={m.id || i} m={m} isMe={!m.system && m.socketId === socket?.id} />
-                    ))}
-                    {strangerTyping && (
-                      <div className="mm-group-mobile-chat__typing">
-                        Someone is typing
-                        <span className="mm-desk-chat__typing-dots"><span /><span /><span /></span>
-                      </div>
-                    )}
-                    <div ref={chatEndRef} />
+        const visibleMsgs = messages.filter((m) => !m.system || isMatchStatus(m));
+        const chatBody = (
+          <>
+            <div id="group-video-chat-messages" className="mm-group-desk-chat__messages hl-gchat__messages custom-scrollbar">
+              <GroupChatFadeNotice text={chatNotice} noticeKey={chatNoticeKey} />
+              {visibleMsgs.length === 0 && (
+                <div className="hl-gchat__empty">
+                  <span aria-hidden>👋</span>
+                  <p>No messages yet</p>
+                  <span>Say hi to the group — messages disappear when the room ends.</span>
+                </div>
+              )}
+              {messages.map((m, i) => (
+                <GroupDeskChatRow key={m.id || i} m={m} isMe={!m.system && m.socketId === socket?.id} />
+              ))}
+              {strangerTyping && (
+                <div className="mm-group-mobile-chat__typing">
+                  Someone is typing
+                  <span className="mm-desk-chat__typing-dots"><span /><span /><span /></span>
+                </div>
+              )}
+              <div ref={chatEndRef} />
+            </div>
+            <div className="mm-group-desk-chat__input-row hl-gchat__input-row">
+              <input
+                type="text"
+                value={chatInput}
+                onChange={(e) => setChatInput(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && sendMessage()}
+                className="mm-group-desk-chat__input hl-gchat__input"
+                placeholder="Message the group…"
+                aria-label="Message the group"
+              />
+              <button type="button" className="hl-icon-btn" onClick={() => setShowEmojiPicker((v) => !v)} aria-label="Emoji"><MmIcon name="smile" size={18} /></button>
+              <button type="button" onClick={() => sendMessage()} className="hl-icon-btn hl-gchat__send" aria-label="Send message" disabled={!chatInput.trim()}>
+                <MmIcon name="send" size={18} />
+              </button>
+            </div>
+          </>
+        );
+
+        return (
+          <div ref={callRootRef} className={`hl-gcall${panelOpen ? ' hl-gcall--panel' : ''}`}>
+            <nav className="hl-gside" aria-label="Helloooo">
+              <HellooooBrand size="sm" className="hl-gside__brand" />
+              <button type="button" className="hl-gside__item" onClick={() => setShowLeaveConfirm(true)}><MmIcon name="home" size={18} /> Home</button>
+              <button type="button" className="hl-gside__item is-active" aria-current="page"><MmIcon name="users" size={18} /> Group Chat</button>
+              {onFindNewPod && <button type="button" className="hl-gside__item" onClick={() => setShowLeaveConfirm('explore')}><MmIcon name="compass" size={18} /> Explore</button>}
+              <button type="button" className="hl-gside__item" onClick={() => setPremiumOpen(true)}><MmIcon name="crown" size={18} /> Premium</button>
+              <button type="button" className="hl-gside__item" onClick={() => setShowDevicePicker(true)}><MmIcon name="settings" size={18} /> Settings</button>
+              <button type="button" className="hl-gside__item" onClick={() => setInfoSheet('groupHelp')}><MmIcon name="help" size={18} /> Help</button>
+              <div className="hl-gside__me">
+                <span className="hl-plist__avatar">Y</span>
+                <span>
+                  <strong>You</strong>
+                  <small>Anonymous{myCountry ? ` · ${countryName(myCountry)}` : ''}</small>
+                </span>
+              </div>
+            </nav>
+
+            <section className="hl-gstage" aria-label="Group video">
+              <header className="hl-ghead">
+                <button type="button" className="hl-icon-btn hl-ghead__back" onClick={() => setShowLeaveConfirm(true)} aria-label="Leave room">
+                  <MmIcon name="back" size={18} />
+                </button>
+                <div className="hl-ghead__title">
+                  <h1>Group Chat <span>· {participantCount} {participantCount === 1 ? 'Person' : 'People'}</span></h1>
+                  <p>
+                    <span className={`hl-ghead__conn hl-ghead__conn--${connTone}`}><DeskSignalBars level={reconnectingAll ? 1 : connLevel} /> {connText}</span>
+                    <span className="hl-ghead__room">#{roomName}</span>
+                    <span className="hl-ghead__seats">{participantCount}/{Math.min(4, roomMeta.maxSize || 4)} seats{roomMeta.isPrivate ? ' · private' : ''}</span>
+                    <span className="hl-ghead__timer">{formatTimerLong(connectedSecs)}</span>
+                  </p>
+                </div>
+                <div className="hl-ghead__actions">
+                  {!isCreator && peers.some((p) => p.isCreator) && (
+                    <button type="button" className="hl-btn hl-btn--yellow" onClick={() => setShowGiftDrawer(true)}><MmIcon name="gift" size={16} /> Gift</button>
+                  )}
+                  {isCreator && (
+                    <CoinBadge balance={balance} streak={streak} canClaim={canClaim} nextClaim={nextClaim ?? 0} claimCoins={claimCoins} registered={registered} currentActiveSeconds={currentActiveSeconds} isCreator={isCreator} />
+                  )}
+                  <button type="button" className="hl-btn hl-btn--ghost hl-ghead__share" onClick={shareInviteLink}><MmIcon name="share" size={16} /> <span>Share</span></button>
+                  <button type="button" className="hl-btn hl-btn--ghost hl-ghead__copy" onClick={copyRoomLink}><MmIcon name={inviteCopied ? 'check' : 'copy'} size={16} /> <span>{inviteCopied ? 'Copied' : 'Copy invite'}</span></button>
+                  <button type="button" className="hl-icon-btn hl-ghead__fs" onClick={toggleFullscreen} aria-label={isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}><MmIcon name={isFullscreen ? 'fullscreenExit' : 'fullscreen'} size={18} /></button>
+                  <button type="button" className="hl-icon-btn" onClick={() => setShowReportModal(true)} aria-label="Safety and report"><MmIcon name="shield" size={18} /></button>
+                  <button type="button" className="hl-icon-btn" onClick={() => setShowDevicePicker(true)} aria-label="Settings"><MmIcon name="settings" size={18} /></button>
+                </div>
+              </header>
+
+              {(isHost || roomMeta.creatorHost) && (isCreator || roomMeta.creatorHost) && (
+                <div className="hl-ghost-tools mm-group-host-tools">
+                  {roomMeta.creatorHost && <CreatorVerifiedMark show handle={roomMeta.creatorHost.handle} />}
+                  {isHost && isCreator && (
+                    <>
+                      <button type="button" onClick={() => socket.emit('group-video:configure', { roomId: roomIdRef.current || roomId, branded: true, roomTitle: displayInterest })}>
+                        Brand as creator room
+                      </button>
+                      <button type="button" onClick={() => socket.emit('group-video:configure', { roomId: roomIdRef.current || roomId, isPrivate: !roomMeta.isPrivate })}>
+                        {roomMeta.isPrivate ? 'Make public' : `Make private${videoPricing.enabled ? ` · ${priceLabel(videoPricing, videoPricing.groupVideo.privateRoomCoins)}` : ''}`}
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
+
+              <div className="hl-gstage__body">
+                {isRecording && isCreator && <RecordingIndicator />}
+                {youtubeLive.isLive && isCreator && (
+                  <div className="hl-gstage__live"><span className="hl-pill hl-pill--live">LIVE</span></div>
+                )}
+                <FloatingVideoReactions reactions={localReactions.map((r) => ({ id: r.id, emoji: r.emoji, x: r.x, y: r.y }))} />
+                {callPhase === 'waiting' && (
+                  <div className="hl-gwait" role="status">
+                    <strong>You’re the first one here</strong>
+                    <span>Share the invite link — up to 3 more people can join this room.</span>
                   </div>
-                  <div className="mm-group-mobile-chat__input-row">
-                    <input
-                      type="text"
-                      value={chatInput}
-                      onChange={(e) => setChatInput(e.target.value)}
-                      onKeyDown={(e) => e.key === 'Enter' && sendMessage()}
-                      className="mm-group-mobile-chat__input"
-                      placeholder="Type a message..."
-                    />
-                    <button type="button" className="mm-group-mobile-chat__emoji" onClick={() => setShowEmojiPicker((v) => !v)} aria-label="Emoji"><MmIcon name="smile" size={18} /></button>
-                    <button type="button" onClick={sendMessage} className="mm-group-mobile-chat__send" aria-label="Send">
-                      <MmIcon name="send" size={16} />
+                )}
+                {callPhase === 'creating' && (
+                  <div className="hl-gwait" role="status">
+                    <span className="hl-dot hl-dot--search" aria-hidden />
+                    <strong>Creating your room…</strong>
+                  </div>
+                )}
+                {callPhase === 'queue' && (
+                  <div className="hl-gwait" role="status">
+                    <strong>All rooms for #{roomName} are full</strong>
+                    <span>You’re #{queuePos} in line — we’ll seat you as soon as a spot opens.</span>
+                  </div>
+                )}
+                {reconnectingAll && (
+                  <div className="hl-gwait hl-gwait--warn" role="status">
+                    <strong>Reconnecting…</strong>
+                    <span>Your connection dropped. Hang tight, or refresh your camera.</span>
+                    <button type="button" className="hl-btn hl-btn--ghost" onClick={requestMediaAccess}>Refresh camera</button>
+                  </div>
+                )}
+                {tiles}
+                <div className="hl-gtoasts" aria-live="polite">
+                  {callToasts.map((t) => (
+                    <div key={t.id} className={`hl-gtoast hl-gtoast--${t.tone}`}>{t.text}</div>
+                  ))}
+                </div>
+              </div>
+
+              <footer className="hl-gdock" aria-label="Call controls">
+                <button type="button" className="hl-gdock__btn hl-gdock__btn--wide-only" onClick={copyRoomLink}>
+                  <span className="hl-gdock__icon"><MmIcon name="userPlus" size={20} /></span><span className="hl-gdock__label">Invite</span>
+                </button>
+                <button type="button" className="hl-gdock__btn hl-gdock__btn--wide-only" onClick={shareInviteLink}>
+                  <span className="hl-gdock__icon"><MmIcon name="link" size={20} /></span><span className="hl-gdock__label">Share link</span>
+                </button>
+                <button type="button" className={`hl-gdock__btn${muted ? ' is-off' : ''}`} onClick={toggleMute} aria-pressed={!muted} aria-label={muted ? 'Unmute microphone' : 'Mute microphone'}>
+                  <span className="hl-gdock__icon"><MmIcon name={muted ? 'micOff' : 'mic'} size={20} /></span><span className="hl-gdock__label">{muted ? 'Unmute' : 'Mute'}</span>
+                </button>
+                <button type="button" className={`hl-gdock__btn${cameraOff ? ' is-off' : ''}`} onClick={toggleCamera} aria-pressed={!cameraOff} aria-label={cameraOff ? 'Turn camera on' : 'Turn camera off'}>
+                  <span className="hl-gdock__icon"><MmIcon name={cameraOff ? 'cameraOff' : 'camera'} size={20} /></span><span className="hl-gdock__label">Camera</span>
+                </button>
+                <button type="button" className={`hl-gdock__btn hl-gdock__btn--wide-only${isScreenSharing ? ' is-active' : ''}`} onClick={startScreenShare} aria-pressed={isScreenSharing}>
+                  <span className="hl-gdock__icon"><MmIcon name="screenShare" size={20} /></span><span className="hl-gdock__label">{isScreenSharing ? 'Stop share' : 'Share screen'}</span>
+                </button>
+                <button type="button" className={`hl-gdock__btn${panelOpen ? ' is-active' : ''}`} onClick={() => { setSideTab('chat'); toggleGroupChat(); }} aria-pressed={panelOpen}>
+                  <span className="hl-gdock__icon relative"><MmIcon name="chat" size={20} />{chatUnread > 0 && chatCollapsed && <span className="hl-gdock__badge">{chatUnread > 9 ? '9+' : chatUnread}</span>}</span><span className="hl-gdock__label">Chat</span>
+                </button>
+                <button type="button" className="hl-gdock__btn hl-gdock__btn--wide-only" onClick={toggleFullscreen}>
+                  <span className="hl-gdock__icon"><MmIcon name={isFullscreen ? 'fullscreenExit' : 'fullscreen'} size={20} /></span><span className="hl-gdock__label">Fullscreen</span>
+                </button>
+                <button type="button" className="hl-gdock__btn" onClick={() => setShowMoreMenu(true)} aria-label="More options">
+                  <span className="hl-gdock__icon"><MmIcon name="more" size={20} /></span><span className="hl-gdock__label">More</span>
+                </button>
+                {isCreator && (
+                  <>
+                    <button type="button" className={`hl-gdock__btn hl-gdock__btn--wide-only${isRecording ? ' is-live' : ''}`} onClick={isRecording ? stopRecording : startRecording}>
+                      <span className="hl-gdock__icon"><span className={`hl-rec-dot${isRecording ? ' is-on' : ''}`} /></span><span className="hl-gdock__label">Record</span>
+                    </button>
+                    <button type="button" className={`hl-gdock__btn hl-gdock__btn--wide-only${youtubeLive.isLive ? ' is-live' : ''}`} onClick={() => (youtubeLive.isLive ? stopYoutubeLive() : setShowLiveModal(true))}>
+                      <span className="hl-gdock__icon"><MmIcon name="broadcast" size={20} /></span><span className="hl-gdock__label">{youtubeLive.isLive ? 'Live' : 'Go live'}</span>
+                    </button>
+                    <button type="button" className="hl-gdock__btn hl-gdock__btn--wide-only" onClick={() => setShowRenameModal(true)}>
+                      <span className="hl-gdock__icon"><MmIcon name="tag" size={20} /></span><span className="hl-gdock__label">Topic</span>
+                    </button>
+                  </>
+                )}
+                <button type="button" className="hl-gdock__btn hl-gdock__btn--leave" onClick={() => setShowLeaveConfirm(true)}>
+                  <span className="hl-gdock__icon"><MmIcon name="leave" size={20} /></span><span className="hl-gdock__label">Leave</span>
+                </button>
+              </footer>
+            </section>
+
+            {panelOpen && (
+              <aside ref={chatPanelRef} className="hl-gpanel" aria-label="Chat and participants">
+                <div className="hl-gpanel__tabs" role="tablist">
+                  <button type="button" role="tab" aria-selected={sideTab === 'chat'} className={sideTab === 'chat' ? 'is-active' : ''} onClick={() => setSideTab('chat')}>Chat</button>
+                  <button type="button" role="tab" aria-selected={sideTab === 'people'} className={sideTab === 'people' ? 'is-active' : ''} onClick={() => setSideTab('people')}>Participants <span className="hl-gpanel__count">{participantCount}</span></button>
+                  {PHASE_3_PRO.miniChatGames && (roomIdRef.current || roomId) && (
+                    <button type="button" className="hl-gpanel__game" onClick={() => setShowGameModal(true)} title="Mini game" aria-label="Mini game">🎲</button>
+                  )}
+                  <button type="button" className="hl-icon-btn hl-gpanel__close" onClick={toggleGroupChat} aria-label="Close panel"><MmIcon name="close" size={16} /></button>
+                </div>
+                {sideTab === 'chat' ? chatBody : participantsList}
+              </aside>
+            )}
+
+            {isCreator && isMobile && (
+              <div className="mm-group-mobile-creator-bar">
+                {EMOJIS_3D.slice(0, 4).map((e) => (
+                  <button
+                    key={e.char}
+                    type="button"
+                    onClick={() => {
+                      if (balance < 5) { showChatNotice('⚠️ Requires 5 Mana (Coins)'); return; }
+                      socket.emit('send-3d-emoji', { emoji: e, roomId: roomIdProp || roomIdRef.current });
+                    }}
+                    className="mm-group-mobile-creator-bar__btn"
+                    title={`${e.char} (5 Mana)`}
+                  >
+                    <img src={e.url} className="w-6 h-6" alt={e.char} />
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {showLeaveConfirm && (
+              <div className="hl-sheet" role="dialog" aria-modal="true" aria-labelledby="hl-leave-title" onClick={() => setShowLeaveConfirm(false)} onKeyDown={(e) => { if (e.key === 'Escape') setShowLeaveConfirm(false); }}>
+                <div className="hl-sheet__card hl-card hl-leave" onClick={(e) => e.stopPropagation()}>
+                  <h2 id="hl-leave-title">{showLeaveConfirm === 'explore' ? 'Leave and find a new room?' : 'Leave the room?'}</h2>
+                  <p>{participantCount > 1 ? 'The others can keep talking without you.' : 'Your room closes when you leave.'}</p>
+                  <div className="hl-leave__actions">
+                    <button type="button" className="hl-btn hl-btn--ghost" autoFocus onClick={() => setShowLeaveConfirm(false)}>Stay</button>
+                    <button type="button" className="hl-btn hl-btn--danger" onClick={() => { const explore = showLeaveConfirm === 'explore'; setShowLeaveConfirm(false); if (explore && onFindNewPod) onFindNewPod(); else handleLeaveRoom(); }}>
+                      <MmIcon name="leave" size={16} /> {showLeaveConfirm === 'explore' ? 'Find new room' : 'Leave room'}
                     </button>
                   </div>
-                </>
-              )}
-            </div>
-          </main>
+                </div>
+              </div>
+            )}
 
-          <footer className="mm-mobile-bar">
-            <button type="button" onClick={toggleMute} className={`mm-mobile-bar__item ${muted ? 'mm-mobile-bar__item--off' : ''}`}>
-              <span className="mm-mobile-bar__icon mm-mobile-bar__icon--green relative">
-                <TileMicIcon muted={muted} />
-                {!muted && <span className="mm-group-mobile-bar__dot" />}
-              </span>
-              <span className="mm-mobile-bar__label">Mic</span>
-            </button>
-            <button type="button" onClick={toggleCamera} className={`mm-mobile-bar__item ${cameraOff ? 'mm-mobile-bar__item--off' : ''}`}>
-              <span className="mm-mobile-bar__icon mm-mobile-bar__icon--green relative">
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg>
-                {!cameraOff && <span className="mm-group-mobile-bar__dot" />}
-              </span>
-              <span className="mm-mobile-bar__label">Camera</span>
-            </button>
-            <button
-              type="button"
-              onClick={toggleGroupChat}
-              className={`mm-mobile-bar__item ${!chatCollapsed ? 'mm-mobile-bar__item--active' : ''}`}
-            >
-              <span className="mm-mobile-bar__icon mm-mobile-bar__icon--blue relative">
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" /></svg>
-                {chatUnread > 0 && <span className="mm-mobile-bar__badge">{chatUnread > 9 ? '9+' : chatUnread}</span>}
-              </span>
-              <span className="mm-mobile-bar__label">Chat</span>
-            </button>
-            <button type="button" className="mm-mobile-bar__item" title={`${participantCount} participants`}>
-              <span className="mm-mobile-bar__icon mm-mobile-bar__icon--blue relative">
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
-                <span className="mm-mobile-bar__badge" style={{ background: '#9466FF' }}>{participantCount}</span>
-              </span>
-              <span className="mm-mobile-bar__label">Participants</span>
-            </button>
-            <button type="button" onClick={handleLeaveRoom} className="mm-mobile-bar__item">
-              <span className="mm-mobile-bar__icon mm-mobile-bar__icon--red">
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 8l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2M5 3a2 2 0 00-2 2v1c0 8.284 6.716 15 15 15h1a2 2 0 002-2v-3.28a1 1 0 00-.684-.948l-4.493-1.498a1 1 0 00-1.21.502l-1.13 2.257a11.042 11.042 0 01-5.516-5.517l2.257-1.128a1 1 0 00.502-1.21L9.228 3.683A1 1 0 008.279 3H5z" /></svg>
-              </span>
-              <span className="mm-mobile-bar__label">End</span>
-            </button>
-          </footer>
+            {roomNotice && (
+              <div className="hl-sheet hl-sheet--center" role="alertdialog" aria-modal="true" aria-labelledby="hl-room-notice">
+                <div className="hl-sheet__card hl-card hl-leave">
+                  <h2 id="hl-room-notice">{roomNotice.kind === 'full' ? 'This room is full' : 'This room has ended'}</h2>
+                  <p>{roomNotice.kind === 'full' ? 'Group video rooms hold up to 4 people. Taking you back…' : roomNotice.message}</p>
+                  <div className="hl-leave__actions">
+                    <button type="button" className="hl-btn hl-btn--primary" onClick={() => { setRoomNotice(null); finishLeaveRoom(); }}>Back to Helloooo</button>
+                  </div>
+                </div>
+              </div>
+            )}
 
-          {isCreator && (
-            <div className="mm-group-mobile-creator-bar">
-              <button
-                type="button"
-                onClick={isRecording ? stopRecording : startRecording}
-                className={`mm-group-mobile-creator-bar__btn ${isRecording ? 'ring-2 ring-rose-500' : ''}`}
-                title="Record 2×2 grid"
-              >
-                ⏺
-              </button>
-              <button
-                type="button"
-                onClick={() => (youtubeLive.isLive ? stopYoutubeLive() : setShowLiveModal(true))}
-                className={`mm-group-mobile-creator-bar__btn ${youtubeLive.isLive ? 'ring-2 ring-rose-500' : ''}`}
-                title={youtubeLive.isLive ? 'Stop YouTube live' : 'Go live on YouTube'}
-              >
-                📡
-              </button>
-              {EMOJIS_3D.slice(0, 4).map((e) => (
-                <button
-                  key={e.char}
-                  type="button"
-                  onClick={() => {
-                    if (balance < 5) { showChatNotice('⚠️ Requires 5 Mana (Coins)'); return; }
-                    socket.emit('send-3d-emoji', { emoji: e, roomId: roomIdProp || roomIdRef.current });
-                  }}
-                  className="mm-group-mobile-creator-bar__btn"
-                  title={`${e.char} (5 Mana)`}
-                >
-                  <img src={e.url} className="w-6 h-6" alt={e.char} />
-                </button>
-              ))}
-            </div>
-          )}
-        </>
-      )}
+            {infoSheet && <InfoSheet kind={infoSheet} onClose={() => setInfoSheet(null)} />}
+            {premiumOpen && <PremiumSheet isPro={!!isPro} onClose={() => setPremiumOpen(false)} />}
+          </div>
+        );
+      })()}
 
   {/* MINIMAL RENAME OVERLAY — Inline focus */ }
   {
