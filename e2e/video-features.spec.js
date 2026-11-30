@@ -103,3 +103,25 @@ test('AdSense uses one loader for multiple responsive units', async ({ page }) =
 });
 
 
+
+test('video welcome starts matching without a nickname or gender filter', async ({ page }) => {
+  await page.goto('/');
+  await enterVideoFromLanding(page, { stayOnWelcome: true });
+  const welcome = page.locator('.hl-welcome');
+  await expect(welcome).toBeVisible();
+  await expect(welcome.getByRole('button', { name: 'Start Matching' })).toBeVisible();
+  await expect(welcome.getByRole('radio', { name: 'Smart Match' })).toHaveAttribute('aria-checked', 'true');
+  await expect(welcome.getByRole('textbox')).toHaveCount(0);
+  await expect(welcome.getByText(/gender/i)).toHaveCount(0);
+  await expect(welcome.getByText(/umingle/i)).toHaveCount(0);
+  await welcome.getByRole('button', { name: 'Terms' }).click();
+  await expect(page.getByRole('dialog', { name: 'Community rules' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog', { name: 'Community rules' })).toHaveCount(0);
+  await expect(welcome).toBeVisible();
+  await page.locator('body').click({ position: { x: 5, y: 5 } }).catch(() => {});
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.mm-desk-shell, .mm-mobile-shell')).toBeVisible({ timeout: 10000 });
+  await expect(page.getByRole('button', { name: /^Skip/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Stop/ })).toBeVisible();
+});

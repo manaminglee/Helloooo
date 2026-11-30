@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-labelledby="t">
+  <title id="t">Helloooo</title>
+  <defs><radialGradient id="g" cx="30%" cy="22%" r="95%"><stop offset="0" stop-color="#4A178A"/><stop offset="0.55" stop-color="#26093F"/><stop offset="1" stop-color="#14061F"/></radialGradient></defs>
+  <rect width="1024" height="1024" rx="228" fill="url(#g)"/>
+  <g transform="translate(71.7 71.7) scale(0.86)">
+  <circle cx="470" cy="205" r="14" fill="#FFC800"/>
+  <circle cx="540" cy="178" r="16" fill="#6E2CF2"/>
+  <circle cx="520" cy="238" r="11" fill="#FF5E5B"/>
+  <circle cx="170" cy="640" r="15" fill="#FFC800"/>
+  <circle cx="205" cy="822" r="12" fill="#6E2CF2"/>
+  <circle cx="400" cy="846" r="13" fill="#FFC800"/>
+  <circle cx="905" cy="560" r="15" fill="#6E2CF2"/>
+  <circle cx="930" cy="760" r="11" fill="#FFC800"/>
+  <circle cx="640" cy="920" r="14" fill="#FFC800"/>
+  <path d="M620.7,142.2 A250,250 0 0 1 859.6,357.2" fill="none" stroke="#F7F6F2" stroke-width="108" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M618.0,220.1 A172,172 0 0 1 782.3,368.1" fill="none" stroke="#F7F6F2" stroke-width="108" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M615.4,296.1 A96,96 0 0 1 707.1,378.6" fill="none" stroke="#F7F6F2" stroke-width="108" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M628,382 a206,206 0 1 1 -1,0 Z" fill="#F7F6F2" stroke="#F7F6F2" stroke-width="74" stroke-linejoin="round"/>
+  <path d="M408,246 a252,252 0 1 1 -1,0 Z M236,650 L332,736 L196,792 Z" fill="#F7F6F2" stroke="#F7F6F2" stroke-width="78" stroke-linejoin="round"/>
+  <path d="M372,384 Q372,350 402,366 L578,470 Q604,486 578,502 L402,606 Q372,622 372,588 Z" fill="#F7F6F2" stroke="#F7F6F2" stroke-width="64" stroke-linejoin="round"/>
+  <path d="M880,646 L736,796 L904,884" fill="none" stroke="#F7F6F2" stroke-width="60" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="880" cy="646" r="54" fill="#F7F6F2" stroke="#F7F6F2" stroke-width="70" stroke-linejoin="round"/>
+  <circle cx="736" cy="796" r="56" fill="#F7F6F2" stroke="#F7F6F2" stroke-width="70" stroke-linejoin="round"/>
+  <circle cx="904" cy="884" r="48" fill="#F7F6F2" stroke="#F7F6F2" stroke-width="70" stroke-linejoin="round"/>
+  <path d="M620.7,142.2 A250,250 0 0 1 859.6,357.2" fill="none" stroke="#380E63" stroke-width="74" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M620.7,142.2 A250,250 0 0 1 859.6,357.2" fill="none" stroke="#FF5E5B" stroke-width="38.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M618.0,220.1 A172,172 0 0 1 782.3,368.1" fill="none" stroke="#380E63" stroke-width="74" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M618.0,220.1 A172,172 0 0 1 782.3,368.1" fill="none" stroke="#FFC800" stroke-width="38.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M615.4,296.1 A96,96 0 0 1 707.1,378.6" fill="none" stroke="#380E63" stroke-width="74" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M615.4,296.1 A96,96 0 0 1 707.1,378.6" fill="none" stroke="#FFC800" stroke-width="38.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M628,382 a206,206 0 1 1 -1,0 Z" fill="#FF5E5B" stroke="#380E63" stroke-width="40" stroke-linejoin="round" paint-order="stroke"/>
+  <path d="M408,246 a252,252 0 1 1 -1,0 Z M236,650 L332,736 L196,792 Z" fill="#6E2CF2" stroke="#380E63" stroke-width="44" stroke-linejoin="round" paint-order="stroke"/>
+  <path d="M372,384 Q372,350 402,366 L578,470 Q604,486 578,502 L402,606 Q372,622 372,588 Z" fill="#FFC800" stroke="#380E63" stroke-width="30" stroke-linejoin="round" paint-order="stroke"/>
+  <path d="M880,646 L736,796 L904,884" fill="none" stroke="#380E63" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M880,646 L736,796 L904,884" fill="none" stroke="#380E63" stroke-width="13.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="880" cy="646" r="54" fill="#6E2CF2" stroke="#380E63" stroke-width="36" stroke-linejoin="round" paint-order="stroke"/>
+  <circle cx="736" cy="796" r="56" fill="#6E2CF2" stroke="#380E63" stroke-width="36" stroke-linejoin="round" paint-order="stroke"/>
+  <circle cx="904" cy="884" r="48" fill="#FF5E5B" stroke="#380E63" stroke-width="36" stroke-linejoin="round" paint-order="stroke"/>
+  </g>
+</svg>

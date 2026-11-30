@@ -15,8 +15,8 @@
   min-height: 36px;
 }
 .mm-video-gender-chip.is-on {
-  background: rgba(139, 92, 246, 0.28);
-  border-color: rgba(167, 139, 250, 0.55);
+  background: rgba(110, 44, 242, 0.28);
+  border-color: rgba(184, 151, 255, 0.55);
   color: #fff;
 }
 .mm-creator-mark {
@@ -25,9 +25,9 @@
   gap: 4px;
   padding: 2px 8px;
   border-radius: 999px;
-  background: rgba(167, 139, 250, 0.18);
-  border: 1px solid rgba(167, 139, 250, 0.35);
-  color: #ddd6fe;
+  background: rgba(184, 151, 255, 0.18);
+  border: 1px solid rgba(184, 151, 255, 0.35);
+  color: #E9DFFF;
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.04em;
@@ -88,7 +88,7 @@
   min-height: 36px;
   padding: 0 10px;
   border-radius: 10px;
-  background: rgba(139, 92, 246, 0.2);
+  background: rgba(110, 44, 242, 0.2);
   color: #fff;
   font-size: 11px;
   font-weight: 700;
@@ -127,7 +127,7 @@
   padding: 12px 14px;
   border-radius: 16px;
   background: rgba(18, 18, 28, 0.96);
-  border: 1px solid rgba(251, 191, 36, 0.3);
+  border: 1px solid rgba(255, 200, 0, 0.3);
   color: #fff;
   box-shadow: 0 12px 40px rgba(0,0,0,0.35);
 }

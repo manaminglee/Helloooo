@@ -231,7 +231,7 @@ export function AdminLiveControl({ adminKey, socket }) {
                     className="bg-white/8 border border-white/12 rounded px-1.5 py-0.5 text-[10px] text-white"
                   >
                     {['none', 'verified', 'creator', 'pro'].map((t) => (
-                      <option key={t} value={t} className="bg-[#12151c]">
+                      <option key={t} value={t} className="bg-[#160C26]">
                         {t}
                       </option>
                     ))}

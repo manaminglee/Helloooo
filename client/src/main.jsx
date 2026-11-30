@@ -10,6 +10,10 @@ import './index.css';
 import './styles/ui-redesign.css';
 import './styles/landing-v4.css';
 import './styles/ios-native.css';
+import './styles/helloooo-tokens.css';
+import './styles/helloooo-video-v2.css';
+import './styles/helloooo-group-v2.css';
+import './styles/helloooo-modes-v2.css';
 
 markIosPlatformClasses();
 armIosMediaUnlock();
@@ -68,8 +72,8 @@ class ErrorBoundary extends React.Component {
       }
 
       return (
-        <div style={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: '#07060f', color: '#fff', fontFamily: 'system-ui,sans-serif', padding: 24, textAlign: 'center', gap: 12 }}>
-          <h2 style={{ margin: 0, fontSize: 18, color: chunkErr ? '#c084fc' : '#f87171' }}>
+        <div style={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: '#0B0614', color: '#fff', fontFamily: 'system-ui,sans-serif', padding: 24, textAlign: 'center', gap: 12 }}>
+          <h2 style={{ margin: 0, fontSize: 18, color: chunkErr ? '#B897FF' : '#f87171' }}>
             {chunkErr ? 'App updated' : 'Something went wrong'}
           </h2>
           <p style={{ margin: 0, maxWidth: 360, color: 'rgba(255,255,255,0.55)', fontSize: 14, lineHeight: 1.5 }}>
@@ -82,7 +86,7 @@ class ErrorBoundary extends React.Component {
           <button
             type="button"
             onClick={this.handleReload}
-            style={{ marginTop: 8, padding: '10px 20px', borderRadius: 10, border: 'none', background: 'linear-gradient(135deg,#c084fc,#2563eb)', color: '#fff', fontWeight: 600, cursor: 'pointer' }}
+            style={{ marginTop: 8, padding: '10px 20px', borderRadius: 10, border: 'none', background: 'linear-gradient(135deg,#B897FF,#6E2CF2)', color: '#fff', fontWeight: 600, cursor: 'pointer' }}
           >
             Reload
           </button>

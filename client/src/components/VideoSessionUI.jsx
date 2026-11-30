@@ -418,7 +418,7 @@ export function StrangerRevealOverlay({ show, onReveal }) {
 
 export function AudioOnlyFallback({ nickname, onRetryCamera, onAudioOnly, micBlocked = false }) {
   return (
-    <div className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-gradient-to-b from-[#0a0a12] to-black p-6 text-center">
+    <div className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-gradient-to-b from-[#0E0819] to-black p-6 text-center">
       <div className="w-20 h-20 rounded-full bg-violet-500/20 border-2 border-violet-500/40 flex items-center justify-center text-3xl mb-4">🎙️</div>
       <p className="text-sm font-bold text-white mb-1">Camera unavailable</p>
       <p className="text-xs text-white/50 mb-1 max-w-[16rem]">You can retry camera access, or continue with voice only.</p>

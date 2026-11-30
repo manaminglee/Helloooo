@@ -74,7 +74,8 @@ import {
 } from './MatchStatusLine';
 import { MatchSuspendedNotice } from './MatchSuspendedNotice';
 import { SkipProSheet } from './SkipProSheet';
-import { loadProMatchPrefs } from '../utils/proMatchPrefs';
+import { loadProMatchPrefs, saveProMatchPrefs } from '../utils/proMatchPrefs';
+import { VideoWelcome } from './video/VideoWelcome';
 import { useVideoPricing } from '../hooks/useVideoPricing';
 import '../styles/video-overhaul.css';
 
@@ -240,9 +241,10 @@ function MobChatBubble({ m, isMe, myCountry, peerCountry, onViewCreator }) {
 }
 
 function MobSignalBars({ quality }) {
-  const level = quality === 'good' ? 4 : quality === 'fair' ? 3 : quality === 'poor' ? 2 : 1;
+  const level = quality === 'good' ? 4 : (quality === 'fair' || quality === 'ok') ? 3 : quality === 'poor' ? 1 : 0;
+  const label = quality === 'good' ? 'Good connection' : (quality === 'fair' || quality === 'ok') ? 'Fair connection' : quality === 'poor' ? 'Weak connection' : 'Measuring connection';
   return (
-    <div className="mm-mobile-pip__signal" aria-hidden>
+    <div className={`mm-mobile-pip__signal hl-signal hl-signal--${level}`} role="img" aria-label={label} title={label}>
       {[1, 2, 3, 4].map((i) => (
         <span key={i} className={i <= level ? 'mm-mobile-pip__signal-bar mm-mobile-pip__signal-bar--on' : 'mm-mobile-pip__signal-bar'} />
       ))}
@@ -349,12 +351,12 @@ function SafetyShield({ active = false, label = "SAFETY SCAN" }) {
     <div className="absolute inset-0 z-20 pointer-events-none flex flex-col items-center justify-center bg-black/20 backdrop-blur-sm">
       {!isMob && <div className="absolute inset-0 bg-gradient-to-b from-violet-500/10 via-transparent to-violet-500/10 animate-scan-line pointer-events-none" />}
       <div className="flex flex-col items-center gap-3 animate-pulse-slow">
-        <div className="w-16 h-16 rounded-full border-2 border-violet-500/50 flex items-center justify-center shadow-[0_0_20px_rgba(167,139,250,0.3)] bg-violet-950/40">
+        <div className="w-16 h-16 rounded-full border-2 border-violet-500/50 flex items-center justify-center shadow-[0_0_20px_rgba(184,151,255,0.3)] bg-violet-950/40">
           <svg className="w-8 h-8 text-violet-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
           </svg>
         </div>
-        <span className="text-[10px] font-black tracking-[0.3em] text-violet-400 uppercase drop-shadow-[0_0_8px_rgba(167,139,250,0.8)]">{label}</span>
+        <span className="text-[10px] font-black tracking-[0.3em] text-violet-400 uppercase drop-shadow-[0_0_8px_rgba(184,151,255,0.8)]">{label}</span>
       </div>
     </div>
   );
@@ -380,7 +382,7 @@ function SecurityShield() {
 function RecordingIndicator() {
   return (
     <div className="absolute top-4 left-4 z-[100] flex items-center gap-2 px-3 py-1.5 rounded-full bg-rose-600/20 border border-rose-500/30 backdrop-blur-md animate-pulse pointer-events-none">
-      <div className="w-2 h-2 rounded-full bg-rose-500 shadow-[0_0_8px_#f43f5e]" />
+      <div className="w-2 h-2 rounded-full bg-rose-500 shadow-[0_0_8px_#FF5E5B]" />
       <span className="text-[9px] font-black uppercase tracking-[0.2em] text-rose-400">Recording Session</span>
     </div>
   );
@@ -400,7 +402,7 @@ export default function VideoChat({ socket, connected, country, onlineCount, int
   const [input, setInput] = useState('');
   const [roomId, setRoomId] = useState(null);
   const [peer, setPeer] = useState(null);
-  const [status, setStatus] = useState('searching');
+  const [status, setStatus] = useState('idle');
   const [connectPhase, setConnectPhase] = useState('boot');
   const [replyingTo, setReplyingTo] = useState(null);
   const [muted, setMuted] = useState(false);
@@ -485,6 +487,22 @@ export default function VideoChat({ socket, connected, country, onlineCount, int
   const [interestTags, setInterestTags] = useState(['social', 'fun', 'music', 'gaming']);
   const [selectedInterests, setSelectedInterests] = useState([]);
   const [sharedInterests, setSharedInterests] = useState([]);
+  const [matchMode, setMatchMode] = useState(() => {
+    try { return localStorage.getItem('mm_video_match_mode') === 'anyone' ? 'anyone' : 'smart'; } catch { return 'smart'; }
+  });
+  const [regionMode, setRegionMode] = useState(() => {
+    const prefs = loadProMatchPrefs();
+    return prefs.matchCountryOnly ? 'country' : prefs.matchRegionOnly ? 'region' : 'any';
+  });
+  const changeMatchMode = useCallback((mode) => {
+    setMatchMode(mode);
+    try { localStorage.setItem('mm_video_match_mode', mode); } catch { /* ignore */ }
+  }, []);
+  const changeRegionMode = useCallback((mode) => {
+    setRegionMode(mode);
+    const prefs = loadProMatchPrefs();
+    saveProMatchPrefs({ ...prefs, matchCountryOnly: mode === 'country', matchRegionOnly: mode === 'region' });
+  }, []);
   const videoPricing = useVideoPricing();
   const [videoSession, setVideoSession] = useState(null);
   const [sessionPaused, setSessionPaused] = useState(false);
@@ -853,7 +871,10 @@ export default function VideoChat({ socket, connected, country, onlineCount, int
   const desktopLayout = !isMobile;
   const [deskLayoutMode, setDeskLayoutMode] = useState(() => {
     try {
-      return localStorage.getItem('mm_video_desk_layout') === 'sidebar' ? 'sidebar' : 'horizontal';
+      const saved = localStorage.getItem('mm_video_desk_layout');
+      if (saved === 'sidebar' || saved === 'horizontal') return saved;
+      // New default: videos stacked on the left, chat on the right (laptop+).
+      return typeof window !== 'undefined' && window.innerWidth >= 1024 ? 'sidebar' : 'horizontal';
     } catch {
       return 'horizontal';
     }
@@ -1348,6 +1369,8 @@ export default function VideoChat({ socket, connected, country, onlineCount, int
     if (getPrefs().notifyBrowser) void ensureNotifyPermission();
     clearRoom();
     findPartnerEmittedRef.current = false;
+    // Stop releases the camera; bring it back before re-entering the queue.
+    if (!streamHasLiveTracks(localStreamRef.current)) void retryMediaLocal({ quiet: true });
     setConnectPhase(localStreamRef.current ? 'webrtc' : 'media');
     setStatus('searching');
   };
@@ -1414,14 +1437,14 @@ export default function VideoChat({ socket, connected, country, onlineCount, int
       conversationMode,
       topicContract,
       creatorToken: isCreator || creatorToken ? creatorToken : undefined,
-      interests: [...new Set([...(selectedInterests || []), ...(interest && interest !== 'general' ? [interest] : [])])],
+      interests: matchMode === 'anyone' ? [] : [...new Set([...(selectedInterests || []), ...(interest && interest !== 'general' ? [interest] : [])])],
       matchCountryOnly: proOpts.matchCountryOnly ?? prefs.matchCountryOnly,
       matchRegionOnly: proOpts.matchRegionOnly ?? prefs.matchRegionOnly,
       matchGender: proOpts.matchGender ?? prefs.matchGender,
       gender: prefs.gender || '',
       reconnectToUserId: proOpts.reconnectToUserId || undefined,
     };
-  }, [interest, conversationMode, topicContract, isCreator, selectedInterests]);
+  }, [interest, conversationMode, topicContract, isCreator, selectedInterests, matchMode]);
 
   const handleStop = useCallback(() => {
     if (statusRef.current === 'connected') saveSessionVibe();
@@ -1572,7 +1595,8 @@ export default function VideoChat({ socket, connected, country, onlineCount, int
     }
   }, []);
 
-  const retryMediaLocal = useCallback(async () => {
+  const retryMediaLocal = useCallback(async (opts) => {
+    const quiet = opts?.quiet === true;
     try {
       const baseConstraints = {
         video: {
@@ -1608,7 +1632,7 @@ export default function VideoChat({ socket, connected, country, onlineCount, int
       setCameraError(null);
       setMicBlocked(false);
       setAudioOnly(!stream.getVideoTracks().length);
-      setToast('Camera & mic refreshed');
+      if (!quiet) setToast('Camera & mic refreshed');
       setP2pHealth('good');
     } catch (e) {
       mmDebug('retryMedia', e);
@@ -1619,11 +1643,14 @@ export default function VideoChat({ socket, connected, country, onlineCount, int
   const handleEsc = useCallback(() => {
     if (status === 'connected' || status === 'searching' || status === 'disconnected') {
       handleStop();
-      setToast('Chat ended — press Esc twice quickly to find someone new');
+      setToast('Chat ended — press Esc to start again');
+    } else if (status === 'idle') {
+      // Welcome screen: Esc is the "start" key, matching the on-screen hint.
+      handleStart();
     } else {
       handleBack();
     }
-  }, [status, handleStop, handleBack]);
+  }, [status, handleStop, handleBack, handleStart]);
 
   const escTimerRef = useRef(null);
   const escArmedRef = useRef(false);
@@ -1657,6 +1684,9 @@ export default function VideoChat({ socket, connected, country, onlineCount, int
   useEffect(() => {
     const handleDown = (e) => {
       if (document.activeElement?.tagName === 'INPUT' || document.activeElement?.tagName === 'TEXTAREA') return;
+      // A focused button already handles Enter/Space itself.
+      if ((e.key === 'Enter' || e.key === ' ') && document.activeElement?.tagName === 'BUTTON') return;
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
 
       if (e.key === 'ArrowRight') {
         e.preventDefault();
@@ -1681,7 +1711,8 @@ export default function VideoChat({ socket, connected, country, onlineCount, int
       }
       if (e.key === 'ArrowLeft') {
         e.preventDefault();
-        handleEsc();
+        if (status === 'idle') handleBack();
+        else handleEsc();
         return;
       }
       if (e.code === 'KeyM') { e.preventDefault(); toggleMute(); }
@@ -2677,23 +2708,32 @@ export default function VideoChat({ socket, connected, country, onlineCount, int
   const chatMyCountry = myCountry || country;
   const chatPeerCountry = peer?.country;
 
+  const toggleRemoteFullscreen = () => {
+    const el = remoteStageRef.current;
+    if (!el) return;
+    try {
+      if (document.fullscreenElement) document.exitFullscreen?.();
+      else el.requestFullscreen?.();
+    } catch { /* unsupported (iOS Safari) */ }
+  };
+
   const renderDeskToolbar = (extraClass = '') => {
     const Wrapper = extraClass.includes('inline') ? 'div' : 'footer';
     return (
     <Wrapper className={`mm-desk-toolbar${extraClass ? ` ${extraClass}` : ''}`}>
-      <button type="button" onClick={toggleMute} className={`mm-desk-tool ${muted ? 'mm-desk-tool--off' : ''}`}>
-        <svg className="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" /></svg>
-        Mic
+      <button type="button" onClick={toggleMute} className={`mm-desk-tool ${muted ? 'mm-desk-tool--off' : ''}`} aria-pressed={!muted} aria-label={muted ? 'Unmute microphone' : 'Mute microphone'}>
+        <MmIcon name={muted ? 'micOff' : 'mic'} size={18} />
+        <span className="mm-desk-tool__label">{muted ? 'Unmute' : 'Mic'}</span>
         <span className="mm-desk-tool__chev" onClick={(e) => { e.stopPropagation(); setShowDevicePicker(true); }} role="presentation">▾</span>
       </button>
-      <button type="button" onClick={toggleCamera} className={`mm-desk-tool ${cameraOff ? 'mm-desk-tool--off' : ''}`}>
-        <svg className="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg>
-        Camera
+      <button type="button" onClick={toggleCamera} className={`mm-desk-tool ${cameraOff ? 'mm-desk-tool--off' : ''}`} aria-pressed={!cameraOff} aria-label={cameraOff ? 'Turn camera on' : 'Turn camera off'}>
+        <MmIcon name={cameraOff ? 'cameraOff' : 'camera'} size={18} />
+        <span className="mm-desk-tool__label">Camera</span>
         <span className="mm-desk-tool__chev" onClick={(e) => { e.stopPropagation(); setShowDevicePicker(true); }} role="presentation">▾</span>
       </button>
       <button type="button" onClick={toggleFlip} className="mm-desk-tool" title={isMobile ? 'Switch camera' : 'Flip mirror'}>
-        <svg className="w-4 h-4 text-violet-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" /></svg>
-        Flip
+        <MmIcon name="cameraFlip" size={18} />
+        <span className="mm-desk-tool__label">Flip</span>
       </button>
       {PHASE_4_UNIQUE.liveCaptions && (
         <button
@@ -2718,18 +2758,22 @@ export default function VideoChat({ socket, connected, country, onlineCount, int
       )}
       {!isSidebarDesk && (
         <button type="button" onClick={scrollToChat} className="mm-desk-tool">
-          <svg className="w-4 h-4 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" /></svg>
-          Chat
+          <MmIcon name="chat" size={18} />
+          <span className="mm-desk-tool__label">Chat</span>
         </button>
       )}
-      <button type="button" onClick={status === 'connected' ? requestSkip : executeSkip} className="mm-desk-tool mm-desk-tool--next">
-        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 5l7 7-7 7M5 5l7 7-7 7" /></svg>
-        Next
-      </button>
-      <button type="button" onClick={handleStop} className="mm-desk-tool mm-desk-tool--end">
-        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 8l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2M5 3a2 2 0 00-2 2v1c0 8.284 6.716 15 15 15h1a2 2 0 002-2v-3.28a1 1 0 00-.684-.948l-4.493-1.498a1 1 0 00-1.21.502l-1.13 2.257a11.042 11.042 0 01-5.516-5.516l2.257-1.13a1 1 0 00.502-1.21L9.228 3.683A1 1 0 008.28 3H5z" /></svg>
-        End Call
-      </button>
+      <div className="hl-call-actions">
+        <button type="button" onClick={status === 'connected' ? requestSkip : executeSkip} className="mm-desk-tool mm-desk-tool--next hl-call-skip" aria-keyshortcuts="Escape Escape ArrowRight">
+          <MmIcon name="skip" size={18} />
+          <span>Skip</span>
+          <span className="hl-call-kbd" aria-hidden><kbd className="hl-kbd">Esc</kbd><kbd className="hl-kbd">Esc</kbd></span>
+        </button>
+        <button type="button" onClick={handleStop} className="mm-desk-tool mm-desk-tool--end hl-call-stop" aria-keyshortcuts="Escape">
+          <MmIcon name="stop" size={18} />
+          <span>Stop</span>
+          <span className="hl-call-kbd" aria-hidden><kbd className="hl-kbd">Esc</kbd></span>
+        </button>
+      </div>
     </Wrapper>
     );
   };
@@ -2779,13 +2823,18 @@ export default function VideoChat({ socket, connected, country, onlineCount, int
         {messages.filter((m) => !m.system || m.isIntro).map((m, i) => (
           <DeskChatBubble key={m.id || i} m={m} isMe={m.socketId === socket?.id} myCountry={chatMyCountry} peerCountry={chatPeerCountry} onViewCreator={setShowProfileHandle} />
         ))}
-        {!chatReady && messages.filter((m) => !m.system || m.isIntro).length === 0 && (
+        {messages.filter((m) => !m.system || m.isIntro).length === 0 && (
           <div className="mm-desk-chat__empty">
-            <span className="mm-desk-chat__empty-icon" aria-hidden>💬</span>
+            <span className="mm-desk-chat__empty-icon" aria-hidden>{chatReady ? '👋' : '💬'}</span>
             <p className="mm-desk-chat__empty-title">
-              {status === 'searching' ? 'Looking for a next user…' : status === 'idle' ? 'Start a video chat' : 'Waiting to connect'}
+              {chatReady ? 'Say hello and start the conversation 👋' : status === 'searching' ? 'Finding someone new…' : 'Waiting to connect'}
             </p>
-            <p className="mm-desk-chat__empty-hint">Messages with your match will appear here</p>
+            <p className="mm-desk-chat__empty-hint">{chatReady ? 'Messages are anonymous and disappear when the chat ends.' : 'Messages with your match will appear here'}</p>
+            {chatReady && (
+              <button type="button" className="hl-btn hl-btn--ghost hl-chat-wave" onClick={sendWave}>
+                <MmIcon name="wave" size={16} /> Wave hello
+              </button>
+            )}
           </div>
         )}
         <div ref={chatEndRef} />
@@ -2812,12 +2861,69 @@ export default function VideoChat({ socket, connected, country, onlineCount, int
   };
 
   return (
-    <div className={`${desktopLayout ? 'mm-desk-shell' : 'mm-mobile-shell'} h-[100dvh] min-h-0 flex flex-col text-white overflow-hidden font-sans select-none`}>
+    <div className={`${status === 'idle' ? 'hl-welcome-shell' : desktopLayout ? 'mm-desk-shell' : 'mm-mobile-shell'} h-[100dvh] min-h-0 flex flex-col text-white overflow-hidden font-sans select-none`}>
+      {status === 'idle' ? (
+        <>
+          <MatchSuspendedNotice
+            suspension={suspension}
+            onAppeal={() => { try { window.open('mailto:support@helloooo.app?subject=Matching%20pause%20appeal', '_blank'); } catch { /* ignore */ } }}
+            onBack={handleBack}
+          />
+          <VideoWelcome
+            bindVideo={bindLocalVideo}
+            hasPreview={!!localStream}
+            mirror={mirrorLocalVideo}
+            muted={muted}
+            cameraOff={cameraOff}
+            audioOnly={audioOnly}
+            cameraError={cameraError}
+            connected={connected}
+            country={myCountry || country}
+            regionMode={regionMode}
+            onRegionChange={changeRegionMode}
+            matchMode={matchMode}
+            onMatchModeChange={changeMatchMode}
+            interestTags={interestTags}
+            selectedInterests={selectedInterests}
+            onToggleInterest={toggleInterestTag}
+            onToggleMute={toggleMute}
+            onToggleCamera={toggleCamera}
+            onOpenDevices={() => setShowDevicePicker(true)}
+            onRetryCamera={retryMediaLocal}
+            onStart={handleStart}
+            onBack={handleBack}
+            onOpenSettings={() => setShowSettings(true)}
+            isPro={!!isPro}
+            suspended={!!(suspension && now < suspension.until)}
+          />
+        </>
+      ) : (
+      <>
       {desktopLayout ? (
         <header className="mm-desk-header">
-          <div className="mm-desk-header__online">
-            <span className="mm-desk-dot mm-desk-dot--green" aria-hidden />
-            {(typeof onlineCount === 'object' ? onlineCount?.count : onlineCount || 0).toLocaleString()} users online
+          <div className="hl-call-head">
+            <HellooooBrand size="sm" className="hl-call-head__brand" />
+            <div className="hl-call-head__status" role="status" aria-live="polite">
+              {status === 'connected' ? (
+                <>
+                  <span className="hl-dot hl-dot--live" aria-hidden />
+                  <strong>Connected with someone new <span aria-hidden>✨</span></strong>
+                  {peer?.country && (
+                    <span className="hl-call-head__chip">{countryToFlag(peer.country)} {peer.country}</span>
+                  )}
+                  {sharedInterests.length > 0 && (
+                    <span className="hl-call-head__chip hl-call-head__chip--accent">You both like {sharedInterests.slice(0, 3).map((t) => `#${t}`).join(' ')}</span>
+                  )}
+                  <span className="hl-call-head__timer">{formatTimerLong(connectedSecs)}</span>
+                  <MobSignalBars quality={connectionQuality} />
+                </>
+              ) : (
+                <>
+                  <span className="hl-dot hl-dot--search" aria-hidden />
+                  <strong>{status === 'searching' ? 'Finding someone new…' : 'Waiting to connect…'}</strong>
+                </>
+              )}
+            </div>
           </div>
           <div className="mm-desk-header__actions">
             <div className="mm-desk-layout-toggle" role="group" aria-label="Layout">
@@ -2935,6 +3041,8 @@ export default function VideoChat({ socket, connected, country, onlineCount, int
               <div className="mm-desk-pane">
                 <div className="mm-desk-pane__tag mm-desk-pane__tag--you">
                   <span className="mm-desk-dot mm-desk-dot--green" aria-hidden /> You
+                  {muted && <MmIcon name="micOff" size={13} aria-label="Muted" />}
+                  {cameraOff && <MmIcon name="cameraOff" size={13} aria-label="Camera off" />}
                 </div>
                 <VideoWatermark />
                 {status === 'idle' && cameraError && !localStream && <AudioOnlyFallback nickname={nickname} micBlocked={micBlocked} onRetryCamera={retryMediaLocal} onAudioOnly={continueAudioOnly} />}
@@ -2965,8 +3073,18 @@ export default function VideoChat({ socket, connected, country, onlineCount, int
               >
                 <div className="mm-desk-pane__tag mm-desk-pane__tag--stranger">
                   <span className="mm-desk-dot mm-desk-dot--blue" aria-hidden />
+                  {status === 'connected' && peer?.country ? <span aria-hidden>{countryToFlag(peer.country)}</span> : null}
                   Stranger
+                  {status === 'connected' && strangerCameraOff && <MmIcon name="cameraOff" size={13} aria-label="Camera off" />}
                 </div>
+                {status === 'connected' && (
+                  <div className="hl-pane-tools">
+                    <MobSignalBars quality={connectionQuality} />
+                    <button type="button" className="hl-pane-tool" onClick={toggleRemoteFullscreen} aria-label="Fullscreen video" title="Fullscreen">
+                      <MmIcon name="fullscreen" size={16} />
+                    </button>
+                  </div>
+                )}
                 <VideoWatermark />
                 {status === 'searching' && (
                   <VideoMatchmakingStage
@@ -3198,7 +3316,10 @@ export default function VideoChat({ socket, connected, country, onlineCount, int
                 <>
                   <div className="mm-mobile-chat__messages custom-scrollbar" id="video-chat-messages">
                     {messages.filter((m) => !m.system || m.isIntro).length === 0 && (
-                      <p className="text-center text-xs text-white/30 py-6">Say hi — messages are anonymous.</p>
+                      <div className="hl-mobile-chat-empty">
+                        <p>Say hello and start the conversation 👋</p>
+                        <button type="button" className="hl-btn hl-btn--ghost hl-chat-wave" onClick={sendWave}><MmIcon name="wave" size={16} /> Wave hello</button>
+                      </div>
                     )}
                     {messages.filter((m) => !m.system || m.isIntro).map((m, i) => (
                       <MobChatBubble key={m.id || i} m={m} isMe={m.socketId === socket?.id} myCountry={chatMyCountry} peerCountry={chatPeerCountry} onViewCreator={setShowProfileHandle} />
@@ -3252,7 +3373,7 @@ export default function VideoChat({ socket, connected, country, onlineCount, int
         </button>
         <button type="button" onClick={toggleCamera} className={`mm-mobile-bar__item ${cameraOff ? 'mm-mobile-bar__item--off' : ''}`}>
           <span className="mm-mobile-bar__icon mm-mobile-bar__icon--green">
-            <MmIcon name="camera" size={18} />
+            <MmIcon name={cameraOff ? 'cameraOff' : 'camera'} size={18} />
           </span>
           <span className="mm-mobile-bar__label">Camera</span>
         </button>
@@ -3285,15 +3406,18 @@ export default function VideoChat({ socket, connected, country, onlineCount, int
           <span className="mm-mobile-bar__icon mm-mobile-bar__icon--green">
             <MmIcon name="skip" size={18} />
           </span>
-          <span className="mm-mobile-bar__label">{status === 'idle' ? 'Start' : status === 'searching' ? 'Cancel' : 'Next'}</span>
+          <span className="mm-mobile-bar__label">{status === 'idle' ? 'Start' : status === 'searching' ? 'Cancel' : 'Skip'}</span>
         </button>
         <button type="button" onClick={status === 'idle' ? handleBack : handleStop} className="mm-mobile-bar__item mm-mobile-bar__item--end">
           <span className="mm-mobile-bar__icon mm-mobile-bar__icon--red">
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 8l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2M5 3a2 2 0 00-2 2v1c0 8.284 6.716 15 15 15h1a2 2 0 002-2v-3.28a1 1 0 00-.684-.948l-4.493-1.498a1 1 0 00-1.21.502l-1.13 2.257a11.042 11.042 0 01-5.516-5.516l2.257-1.13a1 1 0 00.502-1.21L9.228 3.683A1 1 0 008.28 3H5z" /></svg>
+            <MmIcon name="stop" size={18} />
           </span>
-          <span className="mm-mobile-bar__label">{status === 'idle' ? 'Back' : 'End'}</span>
+          <span className="mm-mobile-bar__label">{status === 'idle' ? 'Back' : 'Stop'}</span>
         </button>
       </footer>
+      )}
+
+      </>
       )}
 
       <ReportSafetyModal
@@ -3397,7 +3521,7 @@ export default function VideoChat({ socket, connected, country, onlineCount, int
 
       {showProfileHandle && (
         <div className="mm-modal-overlay z-[1000]">
-          <button type="button" className="absolute inset-0 h-full w-full cursor-default bg-[#04050a]" onClick={() => setShowProfileHandle(null)} aria-label="Close profile" />
+          <button type="button" className="absolute inset-0 h-full w-full cursor-default bg-[#07040D]" onClick={() => setShowProfileHandle(null)} aria-label="Close profile" />
           <div className="relative animate-in-zoom">
             <CreatorProfilePopup handle={showProfileHandle} onClose={() => setShowProfileHandle(null)} />
           </div>

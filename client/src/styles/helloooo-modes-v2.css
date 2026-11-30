@@ -1,0 +1,71 @@
+/* Helloooo v2 — shared polish for the non-video modes: text chat, voice
+   rooms, Lives, the landing side menu and the join/name sheets. Only colour,
+   type and shape change here; layout and behaviour stay with each mode. */
+
+/* ---------- primary buttons ---------- */
+.mm-btn--primary,
+.mm-join-modal__btn--primary {
+  background: var(--hl-grad-cta);
+  color: var(--hl-on-accent);
+  border: 0;
+  box-shadow: var(--hl-shadow-cta);
+  transition: transform var(--hl-fast) var(--hl-ease), filter var(--hl-fast) var(--hl-ease);
+}
+.mm-btn--primary:hover:not(:disabled),
+.mm-join-modal__btn--primary:hover:not(:disabled) { filter: brightness(1.08); }
+.mm-btn--primary:active:not(:disabled),
+.mm-join-modal__btn--primary:active:not(:disabled) { transform: translateY(1px); }
+.mm-btn--primary:disabled,
+.mm-join-modal__btn--primary:disabled { opacity: 0.55; box-shadow: none; }
+.mm-join-modal__btn { letter-spacing: 0.02em; text-transform: none; font-size: 0.875rem; border-radius: var(--hl-r-pill); }
+.mm-join-modal__btn--ghost { background: transparent; border: 1px solid var(--hl-border-strong); color: var(--hl-text); }
+.mm-join-modal { background: var(--hl-glass-strong); border: 1px solid var(--hl-border); border-radius: var(--hl-r-xl); font-family: var(--hl-font); }
+.mm-join-modal__title { font-family: var(--hl-font); letter-spacing: -0.01em; }
+.mm-join-modal__input, .mm-join-modal__select { border-radius: var(--hl-r-md); border-color: var(--hl-border-strong); background: var(--hl-surface); }
+.mm-join-modal__input:focus-visible, .mm-join-modal__select:focus-visible { outline: none; box-shadow: var(--hl-ring); border-color: var(--hl-accent-text); }
+
+/* ---------- voice room sign-in ---------- */
+.mm-audio-id-card { background: var(--hl-glass-strong); border: 1px solid var(--hl-border); border-radius: var(--hl-r-xl); box-shadow: var(--hl-shadow-2); font-family: var(--hl-font); }
+.mm-audio-id-input { border-radius: var(--hl-r-md); background: var(--hl-surface); border-color: var(--hl-border-strong); }
+.mm-audio-id-input:focus-visible { outline: none; box-shadow: var(--hl-ring); border-color: var(--hl-accent-text); }
+.mm-audio-id-label { color: var(--hl-text-dim); letter-spacing: 0.06em; }
+.mm-audio-id-register-btn { border-radius: var(--hl-r-pill); border: 1px solid var(--hl-border-strong); background: var(--hl-surface-2); color: var(--hl-text); }
+
+/* ---------- text chat ---------- */
+.mm-text-chat__header { background: rgba(11, 6, 20, 0.85); border-bottom: 1px solid var(--hl-hairline); backdrop-filter: blur(12px); }
+.mm-text-chat__bubble { border-radius: var(--hl-r-lg); font-family: var(--hl-font); animation: hl-msg-in var(--hl-med) var(--hl-ease) both; }
+.mm-text-chat__bubble--them { background: var(--hl-surface-2); border: 1px solid var(--hl-border); border-top-left-radius: 6px; }
+.mm-text-chat__bubble--me { background: var(--hl-purple); border-color: transparent; color: var(--hl-on-accent); border-top-right-radius: 6px; }
+.mm-text-chat__bubble--me .mm-text-chat__bubble-meta { color: rgba(255, 255, 255, 0.75); }
+.mm-text-chat__input { border-radius: var(--hl-r-pill) !important; background: var(--hl-surface) !important; border: 1px solid var(--hl-border-strong) !important; }
+.mm-text-chat__input:focus-within, .mm-text-chat__input:focus { box-shadow: var(--hl-ring); }
+.mm-text-chat__skip-btn { border-radius: var(--hl-r-pill); background: var(--hl-grad-cta); color: var(--hl-on-accent); border: 0; font-weight: 800; }
+.mm-text-chat__prompt { border-radius: var(--hl-r-pill); border: 1px solid var(--hl-border-strong); background: var(--hl-surface-2); color: var(--hl-text); }
+.mm-text-chat__prompt:hover { border-color: var(--hl-accent-text); }
+.mm-text-chat__empty-icon { filter: drop-shadow(0 8px 24px rgba(110, 44, 242, 0.45)); }
+
+/* ---------- landing side menu ---------- */
+.mm-side-menu { font-family: var(--hl-font); }
+.mm-side-menu__row { border-radius: var(--hl-r-md); border: 1px solid var(--hl-border); background: var(--hl-surface); transition: border-color var(--hl-fast) var(--hl-ease), background var(--hl-fast) var(--hl-ease); }
+.mm-side-menu__row:hover { border-color: var(--hl-border-strong); background: var(--hl-surface-2); }
+.mm-side-menu__row:focus-visible { outline: none; box-shadow: var(--hl-ring); }
+.mm-side-menu__row-icon {
+  width: 36px; height: 36px; flex: 0 0 36px; display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 12px; background: rgba(110, 44, 242, 0.18); color: var(--hl-accent-text); font-size: 0;
+}
+.mm-side-menu__row--danger .mm-side-menu__row-icon { background: rgba(217, 45, 58, 0.16); color: #FF8A8F; }
+.mm-side-menu__badge { background: var(--hl-coral); color: var(--hl-plum); }
+
+/* ---------- Lives ---------- */
+.live-desktop-block { background: var(--hl-grad-ambient), var(--hl-bg); font-family: var(--hl-font); }
+.live-desktop-block .hl-live-desk__logo { margin-bottom: 4px; }
+.live-btn { font-family: var(--hl-font); transition: filter var(--hl-fast) var(--hl-ease); }
+.live-btn:hover { filter: brightness(1.12); }
+.live-btn:focus-visible { outline: none; box-shadow: var(--hl-ring); }
+.live-btn--primary { background: var(--hl-grad-cta); box-shadow: var(--hl-shadow-cta); }
+
+@keyframes hl-msg-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .mm-text-chat__bubble { animation: none; }
+  .mm-btn--primary, .mm-join-modal__btn--primary, .mm-side-menu__row { transition: none; }
+}

@@ -1,17 +1,23 @@
 /**
- * Helloooo brand — logo + gradient wordmark matching helloooo.site identity
+ * Helloooo brand v2 — chat-bubble icon + rounded "Helloooo" wordmark.
+ * Palette: purple #6E2CF2, coral #FF5E5B, yellow #FFC800, plum #380E63.
+ * The dark-UI variants carry an off-white sticker halo so the plum outline
+ * still reads on midnight surfaces.
  */
 
 export const HELLOOOO_LOGO = '/helloooo-logo.png';
-export const HELLOOOO_ICON = '/helloooo-icon.svg';
+export const HELLOOOO_ICON = '/helloooo-icon-dark.svg';
+export const HELLOOOO_ICON_LIGHT = '/helloooo-icon.svg';
 export const HELLOOOO_ICON_SIMPLE = '/favicon.svg';
 export const HELLOOOO_WORDMARK = '/helloooo-wordmark.svg';
 export const HELLOOOO_WORDMARK_DARK = '/helloooo-wordmark-dark.svg';
-export const HELLOOOO_TAGLINE = 'Random people • Real conversations';
+export const HELLOOOO_WORDMARK_COMPACT = '/helloooo-wordmark-compact.svg';
+export const HELLOOOO_WORDMARK_COMPACT_DARK = '/helloooo-wordmark-compact-dark.svg';
+export const HELLOOOO_TAGLINE = 'Meet beyond the scroll.';
 export const HELLOOOO_EMOJI = '👋';
 
-export function HellooooLogo({ size = 40, className = '', alt = 'Helloooo' }) {
-  const src = size <= 32 ? HELLOOOO_ICON_SIMPLE : HELLOOOO_ICON;
+export function HellooooLogo({ size = 40, className = '', alt = 'Helloooo', variant = 'dark' }) {
+  const src = size <= 28 ? HELLOOOO_ICON_SIMPLE : variant === 'light' ? HELLOOOO_ICON_LIGHT : HELLOOOO_ICON;
   return (
     <img
       src={src}
@@ -25,10 +31,13 @@ export function HellooooLogo({ size = 40, className = '', alt = 'Helloooo' }) {
   );
 }
 
-/** Concept E wordmark: capital H + ell + four icon o-circles. */
-export function HellooooBrand({ size = 'md', className = '', as: Tag = 'span', variant = 'dark' }) {
+/** v2 wordmark. Small sizes use the letters-only cut so accents never turn to specks. */
+export function HellooooBrand({ size = 'md', className = '', as: Tag = 'span', variant = 'dark', compact }) {
   const sizeClass = size === 'sm' ? 'helloooo-brand--sm' : size === 'lg' ? 'helloooo-brand--lg' : size === 'xl' ? 'helloooo-brand--xl' : '';
-  const src = variant === 'light' ? HELLOOOO_WORDMARK : HELLOOOO_WORDMARK_DARK;
+  const useCompact = compact ?? (size === 'sm' || size === 'md');
+  const src = useCompact
+    ? (variant === 'light' ? HELLOOOO_WORDMARK_COMPACT : HELLOOOO_WORDMARK_COMPACT_DARK)
+    : (variant === 'light' ? HELLOOOO_WORDMARK : HELLOOOO_WORDMARK_DARK);
   return (
     <Tag className={`helloooo-brand helloooo-brand--mark ${sizeClass} ${className}`.trim()} aria-label="Helloooo">
       <img src={src} alt="Helloooo" className="helloooo-wordmark" decoding="async" />
@@ -87,7 +96,7 @@ export function HellooooLockup({ logoSize = 40, brandSize = 'lg', showTagline = 
         <HellooooBrand size={brandSize} as="h1" />
         {showTagline && (
           <p className="helloooo-lockup__tagline">
-            {HELLOOOO_EMOJI} {HELLOOOO_TAGLINE}
+            {HELLOOOO_TAGLINE}
           </p>
         )}
       </div>

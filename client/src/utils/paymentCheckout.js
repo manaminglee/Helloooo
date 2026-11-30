@@ -61,7 +61,7 @@ export async function startPayment(product, { onSuccess, onError } = {}) {
         name: data.name || 'Helloooo',
         description: data.description,
         order_id: data.orderId,
-        theme: { color: '#6366f1' },
+        theme: { color: '#6E2CF2' },
         handler: async (response) => {
           try {
             const verify = await fetch(`${API_BASE}/api/payment/verify-razorpay`, {

@@ -8,10 +8,10 @@ import '../gifts/gifts.css';
 
 const TIER_STYLES = {
   basic: 'border-white/15',
-  rare: 'border-sky-400/40 shadow-[0_0_12px_rgba(56,189,248,0.15)]',
-  epic: 'border-fuchsia-400/40 shadow-[0_0_14px_rgba(232,121,249,0.18)]',
-  legendary: 'border-amber-400/50 shadow-[0_0_18px_rgba(251,191,36,0.25)]',
-  mega: 'border-rose-400/60 shadow-[0_0_22px_rgba(251,113,133,0.35)]',
+  rare: 'border-sky-400/40 shadow-[0_0_12px_rgba(184,151,255,0.15)]',
+  epic: 'border-fuchsia-400/40 shadow-[0_0_14px_rgba(255,124,121,0.18)]',
+  legendary: 'border-amber-400/50 shadow-[0_0_18px_rgba(255,200,0,0.25)]',
+  mega: 'border-rose-400/60 shadow-[0_0_22px_rgba(255,124,121,0.35)]',
 };
 
 const ROLE_SHORT = { host: 'Admin', moderator: 'Co', speaker: 'Stage', listener: 'View' };
@@ -203,7 +203,7 @@ export function GiftDrawer({
 
   const drawer = (
     <div className="fixed inset-x-0 bottom-0 z-[600] sm:inset-auto sm:right-4 sm:bottom-20 sm:w-[24rem]">
-      <div className="rounded-t-2xl sm:rounded-2xl border border-white/12 bg-[#12151c] p-4 shadow-2xl max-h-[78dvh] flex flex-col">
+      <div className="rounded-t-2xl sm:rounded-2xl border border-white/12 bg-[#160C26] p-4 shadow-2xl max-h-[78dvh] flex flex-col">
         <div className="flex items-center justify-between mb-3">
           <h4 className="text-sm font-semibold text-white">Gifts & coins</h4>
           <div className="flex items-center gap-3">

@@ -160,7 +160,7 @@ export function AgeVerificationGate({ onVerified }) {
       <div className="gate-card relative z-10 max-w-md w-full">
         <HellooooBrand size="lg" className="justify-center mb-2" />
         <h2 className="text-lg font-bold text-white/80 mb-2 text-center">Age Verification</h2>
-        <p className="text-sm mb-6 text-center" style={{ color: 'rgba(232,234,246,0.55)' }}>
+        <p className="text-sm mb-6 text-center" style={{ color: 'rgba(247,246,242,0.55)' }}>
           {HELLOOOO_EMOJI} Helloooo is an 18+ platform. Confirm your age
           {skipTurnstile ? ' to continue.' : ' and complete the security check to continue.'}
         </p>
@@ -206,7 +206,7 @@ export function AgeVerificationGate({ onVerified }) {
           </button>
         </div>
 
-        <p className="text-xs mt-5 text-center" style={{ color: 'rgba(232,234,246,0.35)' }}>
+        <p className="text-xs mt-5 text-center" style={{ color: 'rgba(247,246,242,0.35)' }}>
           By continuing you agree to our Terms of Service and Community Guidelines.
         </p>
       </div>

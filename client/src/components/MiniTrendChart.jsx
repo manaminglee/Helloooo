@@ -1,6 +1,6 @@
 import React from 'react';
 
-export const MiniTrendChart = ({ data = [12, 18, 15, 25, 20, 35, 45], color = "#a78bfa" }) => {
+export const MiniTrendChart = ({ data = [12, 18, 15, 25, 20, 35, 45], color = "#B897FF" }) => {
   const max = Math.max(...data);
   const min = Math.min(...data);
   const range = max - min || 1;

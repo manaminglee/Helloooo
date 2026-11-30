@@ -76,7 +76,7 @@ export function CreatorNotificationBell({
       </button>
 
       {open && (
-        <div className="absolute right-0 top-[calc(100%+8px)] z-[2000] w-[min(92vw,340px)] max-h-[min(70vh,420px)] overflow-hidden rounded-2xl border border-white/10 bg-[#0a0a0a]/95 backdrop-blur-2xl shadow-[0_20px_60px_rgba(0,0,0,0.6)] animate-in-zoom">
+        <div className="absolute right-0 top-[calc(100%+8px)] z-[2000] w-[min(92vw,340px)] max-h-[min(70vh,420px)] overflow-hidden rounded-2xl border border-white/10 bg-[#0B0614]/95 backdrop-blur-2xl shadow-[0_20px_60px_rgba(0,0,0,0.6)] animate-in-zoom">
           <div className="flex items-center justify-between px-4 py-3 border-b border-white/10 bg-white/[0.02]">
             <div>
               <p className="text-[10px] font-black uppercase tracking-[0.25em] text-white">Notifications</p>

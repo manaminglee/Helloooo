@@ -6,7 +6,7 @@
  */
 
 const UNIFIED_MANIFEST = '/manifest.json';
-const THEME = { default: '#ff2d6f', live: '#ff2d6f' };
+const THEME = { default: "#0B0614", live: "#0B0614" };
 
 function linkEl() {
   let el = document.querySelector('link[rel="manifest"]');
