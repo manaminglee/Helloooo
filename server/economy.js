@@ -110,7 +110,7 @@ function registerEconomy(app, io, deps) {
     if (amt <= 0) return { ok: false, error: 'Invalid amount' };
     const u = await getCoinUser(ip);
     const balance = Math.max(0, Number(u.coins) || 0);
-    if (balance < amt) return { ok: false, error: 'Insufficient coins', balance };
+    if (balance < amt) return { ok: false, error: 'Not enough Nuts', balance };
     const after = balance - amt;
     await updateCoinUser(ip, { coins: after });
     stats.totalSpent += amt;
@@ -275,41 +275,47 @@ function registerEconomy(app, io, deps) {
     const recipientTier = tierFor(recipient.ip);
     const share = Math.floor(gift.cost * gift.creatorShare * recipientTier.giftBoost);
 
-    if (useAudioWallet) {
-      spend = await wallet.debit(senderCtx, gift.cost, `gift_sent_${gift.id}`, { toSocketId, channelId });
-      if (!spend.ok) return spend;
-      if (recipientKey) {
-        const creditRes = await audioIdentity.credit(recipientKey, share, `gift_received_${gift.id}`, { fromSocketId, channelId });
-        if (creditRes.ok) {
-          recipientShare = share;
+    // Debit the sender's own wallet, then pay the recipient into THEIR wallet
+    // (voice wallet when they are signed in, guest wallet otherwise). The two
+    // sides are independent: a guest gifting a signed-in creator must land in
+    // the wallet that creator actually sees.
+    spend = useAudioWallet
+      ? await wallet.debit(senderCtx, gift.cost, `gift_sent_${gift.id}`, { toSocketId, channelId })
+      : await debit(fromIp, gift.cost, `gift_sent_${gift.id}`, { toSocketId, channelId });
+    if (!spend.ok) return spend;
+    if (useAudioWallet && spend.identity) pushAudioIdentity(senderCtx.usernameKey, spend.identity);
+
+    const creditRecipient = async (amount, reason, meta) => {
+      if (recipientKey && audioIdentity) {
+        const res = await audioIdentity.credit(recipientKey, amount, reason, meta);
+        if (res.ok && res.identity) pushAudioIdentity(recipientKey, res.identity);
+        return res;
+      }
+      return credit(recipient.ip, amount, reason, meta);
+    };
+
+    if (share > 0) {
+      const creditRes = await creditRecipient(share, `gift_received_${gift.id}`, { fromSocketId, channelId });
+      if (creditRes.ok) {
+        recipientShare = share;
+        if (recipientKey) {
           const xpView = await audioIdentity.giftXp(recipientKey, gift.cost, share);
           if (xpView) pushAudioIdentity(recipientKey, xpView);
-          if (creditRes.identity) pushAudioIdentity(recipientKey, creditRes.identity);
         }
       } else {
-        recipientShare = share;
-        await credit(recipient.ip, share, `gift_received_${gift.id}`, { fromSocketId, channelId });
+        // The recipient could not be paid — give the sender their coins back
+        // rather than letting them vanish.
+        const refund = useAudioWallet
+          ? await wallet.credit(senderCtx, gift.cost, `gift_refund_${gift.id}`, { toSocketId, reason: creditRes.error })
+          : await credit(fromIp, gift.cost, `gift_refund_${gift.id}`, { toSocketId, reason: creditRes.error });
+        if (useAudioWallet && refund?.identity) pushAudioIdentity(senderCtx.usernameKey, refund.identity);
+        return { ok: false, error: 'Gift could not be delivered — your Nuts were returned.' };
       }
-      if (spend.identity) pushAudioIdentity(senderCtx.usernameKey, spend.identity);
-    } else {
-      spend = await debit(fromIp, gift.cost, `gift_sent_${gift.id}`, { toSocketId, channelId });
-      if (!spend.ok) return spend;
-      recipientShare = share;
-      await credit(recipient.ip, share, `gift_received_${gift.id}`, { fromSocketId, channelId });
     }
 
     if (channelId && recipientShare > 0) {
       try {
-        const bonusTarget = useAudioWallet && recipientKey
-          ? recipientKey
-          : recipient.ip;
-        let bonus;
-        if (useAudioWallet && recipientKey) {
-          bonus = await audioIdentity.credit(bonusTarget, GIFT_RECEIVE_BONUS, 'audio_gift_receive_bonus', { channelId, giftId: gift.id });
-          if (bonus.ok && bonus.identity) pushAudioIdentity(bonusTarget, bonus.identity);
-        } else {
-          bonus = await credit(recipient.ip, GIFT_RECEIVE_BONUS, 'audio_gift_receive_bonus', { channelId, giftId: gift.id });
-        }
+        const bonus = await creditRecipient(GIFT_RECEIVE_BONUS, 'audio_gift_receive_bonus', { channelId, giftId: gift.id });
         if (bonus?.ok) {
           io.to(channelId).emit('audio:gift-bonus', {
             channelId,
@@ -321,7 +327,7 @@ function registerEconomy(app, io, deps) {
           io.to(toSocketId).emit('coins-updated', {
             coins: bonus.balance ?? bonus.identity?.coins,
             reason: 'Gift receive bonus',
-            audio: !!useAudioWallet,
+            audio: !!recipientKey,
           });
         }
       } catch { /* bonus is best-effort */ }
@@ -412,6 +418,8 @@ function registerEconomy(app, io, deps) {
       // Never trust client target list — only charge for real members.
       ids = ids.filter((id) => channel.members.has(id));
     }
+    // Only charge for people who are actually connected right now.
+    ids = ids.filter((id) => users.has(id));
     if (!ids.length) return { ok: false, error: 'No recipients' };
 
     const total = gift.cost * ids.length;
@@ -424,19 +432,21 @@ function registerEconomy(app, io, deps) {
     if (useAudioWallet && spend.identity) pushAudioIdentity(senderCtx.usernameKey, spend.identity);
 
     const results = [];
+    let undelivered = 0;
     for (const toSocketId of ids) {
       const recipient = users.get(toSocketId);
-      if (!recipient || toSocketId === fromSocketId) continue;
+      if (!recipient || toSocketId === fromSocketId) { undelivered += 1; continue; }
       const recipientTier = tierFor(recipient.ip);
       const share = Math.floor(gift.cost * gift.creatorShare * recipientTier.giftBoost);
       const recipientKey = recipient?.audioIdentity?.username
         ? String(recipient.audioIdentity.username).toLowerCase()
         : null;
-      if (useAudioWallet && recipientKey) {
-        await audioIdentity.credit(recipientKey, share, `gift_received_${gift.id}`, { fromSocketId, channelId });
-      } else {
-        await credit(recipient.ip, share, `gift_received_${gift.id}`, { fromSocketId, channelId });
-      }
+      // Pay into the wallet the recipient sees, whatever the sender uses.
+      const paid = recipientKey && audioIdentity
+        ? await audioIdentity.credit(recipientKey, share, `gift_received_${gift.id}`, { fromSocketId, channelId })
+        : await credit(recipient.ip, share, `gift_received_${gift.id}`, { fromSocketId, channelId });
+      if (!paid?.ok) { undelivered += 1; continue; }
+      if (recipientKey && paid.identity) pushAudioIdentity(recipientKey, paid.identity);
       const rStats = statsFor(recipient.ip);
       rStats.earned += share;
       rStats.giftsReceived += 1;
@@ -480,7 +490,18 @@ function registerEconomy(app, io, deps) {
       });
     }
 
-    return { ok: true, balance: spend.balance, count: results.length };
+    let balance = spend.balance ?? spend.identity?.coins;
+    if (undelivered > 0) {
+      // Someone left between the charge and the delivery — refund their share.
+      const refundAmt = gift.cost * undelivered;
+      const refund = useAudioWallet
+        ? await wallet.credit(senderCtx, refundAmt, `gift_all_refund_${gift.id}`, { undelivered, channelId })
+        : await credit(fromIp, refundAmt, `gift_all_refund_${gift.id}`, { undelivered, channelId });
+      if (refund?.ok) balance = refund.balance ?? refund.identity?.coins ?? balance;
+      if (useAudioWallet && refund?.identity) pushAudioIdentity(senderCtx.usernameKey, refund.identity);
+    }
+    if (!results.length) return { ok: false, error: 'Nobody was left to receive it — your Nuts were returned.', balance };
+    return { ok: true, balance, count: results.length, refunded: undelivered };
   }
 
   function attachSocketHandlers(socket, ip) {
@@ -536,7 +557,7 @@ function registerEconomy(app, io, deps) {
         const u = users.get(socket.id);
         if (u?.audioIdentity?.username) {
           return socket.emit('gift:error', {
-            message: 'Open Buy coins for secure checkout (Cashfree/Razorpay).',
+            message: 'Open Buy Nuts for secure checkout (Cashfree/Razorpay).',
           });
         }
         const allow =
@@ -545,7 +566,7 @@ function registerEconomy(app, io, deps) {
           String(process.env.ALLOW_VIRTUAL_COIN_BUY || '') === '1';
         if (!allow) {
           return socket.emit('gift:error', {
-            message: 'Sign in with a voice identity, then use Buy coins for secure checkout.',
+            message: 'Sign in with a voice identity, then use Buy Nuts for secure checkout.',
           });
         }
         const res = await credit(ip, pack.coins, `coin_pack_${pack.id}`, { packageId: pack.id, testGuest: true });
@@ -651,6 +672,7 @@ function registerEconomy(app, io, deps) {
     setBalance,
     runLocked,
     sendGift,
+    sendGiftToAll,
     tierFor,
     statsFor,
     wallet,
