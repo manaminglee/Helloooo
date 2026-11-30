@@ -1,5 +1,4 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
 import { AudioRoleBadge, AudioLevelBadge, AudioLevelUpBurst, useLevelUpFlash } from './AudioBadges';
 import { createPortal } from 'react-dom';
 import { useAudioChannel } from '../hooks/useAudioChannel';
@@ -13,7 +12,6 @@ import { playLockSound, playUnlockSound } from '../utils/sounds';
 import { countryToFlag } from '../utils/countryFlag';
 import { AudioName, AudioCoinShop, AudioIdentityGate } from './AudioIdentityGate';
 import { primaryNameColor, resolveNameStyle, isGradientNameColor } from '../utils/audioNameStyle';
-import { MotionDialog } from '../motion/MotionDialog';
 
 const LOBBY_FEATURES = [
   { icon: '👤', label: 'Tap any speaker', hint: 'PA invite · gift · hello' },
@@ -46,11 +44,11 @@ const ROOM_THEMES_CLIENT = [
 ];
 
 const THEME_STYLES = {
-  neon: 'linear-gradient(135deg, rgba(139,92,246,0.35), rgba(6,182,212,0.2))',
-  sunset: 'linear-gradient(135deg, rgba(251,146,60,0.35), rgba(244,63,94,0.25))',
+  neon: 'linear-gradient(135deg, rgba(110,44,242,0.35), rgba(148,102,255,0.2))',
+  sunset: 'linear-gradient(135deg, rgba(251,146,60,0.35), rgba(255,94,91,0.25))',
   forest: 'linear-gradient(135deg, rgba(16,185,129,0.3), rgba(5,46,22,0.4))',
-  gold: 'linear-gradient(135deg, rgba(251,191,36,0.35), rgba(120,53,15,0.35))',
-  couple: 'linear-gradient(135deg, rgba(244,114,182,0.35), rgba(167,139,250,0.3))',
+  gold: 'linear-gradient(135deg, rgba(255,200,0,0.35), rgba(120,53,15,0.35))',
+  couple: 'linear-gradient(135deg, rgba(255,124,121,0.35), rgba(184,151,255,0.3))',
 };
 
 const THEME_FRAMES = {
@@ -74,32 +72,16 @@ function AudioRoomToast({ children, className = '' }) {
 
 function LockCodeModal({ open, topic, onSubmit, onClose, onKnock }) {
   const [digits, setDigits] = useState('');
-  const sent = useRef(false);
-  const onSubmitRef = useRef(onSubmit);
-  onSubmitRef.current = onSubmit;
+  useEffect(() => { if (open) setDigits(''); }, [open]);
   useEffect(() => {
-    if (!open) return;
-    setDigits('');
-    sent.current = false;
-  }, [open]);
-  const submit = (code) => {
-    if (sent.current || String(code || '').length !== 4) return;
-    sent.current = true;
-    onSubmitRef.current?.(code);
-  };
-  useEffect(() => {
-    if (!open || digits.length !== 4) return undefined;
-    const t = setTimeout(() => submit(digits), 180);
+    if (!open || digits.length !== 4) return;
+    const t = setTimeout(() => onSubmit(digits), 120);
     return () => clearTimeout(t);
-  }, [open, digits]);
-  return (
-    <MotionDialog
-      open={open}
-      onClose={onClose}
-      overlayClassName="z-[600]"
-      className="mm-audio-room-modal mm-audio-room-modal--center text-center"
-      label="Enter room code"
-    >
+  }, [open, digits, onSubmit]);
+  if (!open || typeof document === 'undefined') return null;
+  return createPortal(
+    <div className="mm-modal-overlay z-[600]" onClick={onClose}>
+      <div className="mm-audio-room-modal mm-audio-room-modal--center text-center" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Enter room code">
         <span className="mm-audio-lock-modal__icon" aria-hidden>🔒</span>
         <h3 className="mm-audio-lock-modal__title">Locked room</h3>
         <p className="mm-audio-lock-modal__sub">{topic ? `Enter the 4-digit code for “${topic}”` : 'Enter the 4-digit admin code'}</p>
@@ -119,9 +101,11 @@ function LockCodeModal({ open, topic, onSubmit, onClose, onKnock }) {
           {onKnock && (
             <button type="button" className="mm-btn mm-btn--ghost flex-1" onClick={onKnock}>🚪 Knock</button>
           )}
-          <button type="button" className="mm-btn mm-btn--primary flex-1" disabled={digits.length !== 4} onClick={() => submit(digits)}>Join</button>
+          <button type="button" className="mm-btn mm-btn--primary flex-1" disabled={digits.length !== 4} onClick={() => onSubmit(digits)}>Join</button>
         </div>
-    </MotionDialog>
+      </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -426,7 +410,7 @@ function EntryAnimation({ event, onDone }) {
         <span className="mm-audio-entry-banner__spark">✨</span>
         <p
           className={`mm-audio-entry-banner__title${isGradientNameColor(event.nameColor) ? ' mm-audio-name--gradient' : ''}`}
-          style={resolveNameStyle(event.nameColor || '#f472b6')}
+          style={resolveNameStyle(event.nameColor || '#FF7C79')}
         >
           @{event.username}
         </p>
@@ -1091,7 +1075,7 @@ export function GroupAudioRoom({
           <span className="mm-eyebrow">🎙️ Voice rooms</span>
           <h2 className="mm-h2 mt-3 text-white">Talk live · 6 stage seats</h2>
           <p className="mm-body mt-1.5">
-            Welcome, <strong className={isGradientNameColor(localIdentity?.nameColor) ? 'mm-audio-name--gradient' : ''} style={resolveNameStyle(localIdentity?.nameColor || '#f472b6')}>@{localIdentity?.username || nickname}</strong>
+            Welcome, <strong className={isGradientNameColor(localIdentity?.nameColor) ? 'mm-audio-name--gradient' : ''} style={resolveNameStyle(localIdentity?.nameColor || '#FF7C79')}>@{localIdentity?.username || nickname}</strong>
             {' '}· Create a room or join one below.
           </p>
         </header>
@@ -1160,15 +1144,12 @@ export function GroupAudioRoom({
 
         <div className="mm-voice-room-grid">
           {channels.map((c) => (
-            <motion.button
+            <button
               key={c.id}
               type="button"
               disabled={connecting}
               onClick={() => tryJoinRoom(c.id, c.hasLockCode, c.entryFee || 0)}
               className={`mm-voice-room-card${c.isPa ? ' mm-voice-room-card--pa' : ''}${c.locked || c.hasLockCode ? ' mm-voice-room-card--locked' : ''}`}
-              whileHover={connecting ? undefined : { y: -4 }}
-              whileTap={connecting ? undefined : { scale: 0.98 }}
-              transition={{ type: 'spring', stiffness: 420, damping: 28 }}
             >
               <div className="mm-voice-room-card__top">
                 <span className="mm-voice-room-card__title">
@@ -1184,7 +1165,7 @@ export function GroupAudioRoom({
                 {c.entryFee > 0 && <span>🪙 {c.entryFee}</span>}
               </div>
               <span className="mm-voice-room-card__cta">{c.hasLockCode ? 'Enter code →' : 'Join →'}</span>
-            </motion.button>
+            </button>
           ))}
           {channels.length === 0 && (
             <div className="mm-voice-room-empty">
@@ -1220,7 +1201,7 @@ export function GroupAudioRoom({
 
   const stageStyle = channel.wallpaper
     ? {
-      backgroundImage: `linear-gradient(rgba(8,9,15,.55), rgba(8,9,15,.82)), url(${channel.wallpaper})`,
+      backgroundImage: `linear-gradient(rgba(11,6,20,.55), rgba(11,6,20,.82)), url(${channel.wallpaper})`,
       backgroundSize: 'cover',
       backgroundPosition: 'center',
     }
@@ -1230,7 +1211,7 @@ export function GroupAudioRoom({
 
   return (
     <div
-      className={`h-[100dvh] max-h-[100dvh] flex flex-col bg-[#08090f] text-white overflow-hidden mm-voice-room${isPaRoom ? ` mm-voice-room--pa mm-voice-room--pa-${paThemeId}` : ''}`}
+      className={`h-[100dvh] max-h-[100dvh] flex flex-col bg-[#0B0614] text-white overflow-hidden mm-voice-room${isPaRoom ? ` mm-voice-room--pa mm-voice-room--pa-${paThemeId}` : ''}`}
       onPointerDownCapture={() => resumeRemoteAudio?.()}
     >
       {isPaRoom && <PaThemeBackground themeId={paThemeId} />}

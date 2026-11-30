@@ -124,19 +124,19 @@ function CreatorMatrixInner({ embedded = false, creatorStatus, onOpenDashboard, 
   return (
     <section className="w-full max-w-5xl mx-auto mb-20 sm:mb-24 px-4 sm:px-6 animate-fade-in-up" aria-labelledby="creator-hub-heading">
       <div className="relative rounded-[2rem] sm:rounded-[3rem] overflow-hidden border border-white/[0.08] bg-gradient-to-b from-[#0f1419]/95 via-[#0a0d12] to-black/90 shadow-[0_40px_120px_rgba(0,0,0,0.55)] backdrop-blur-2xl">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_50%_at_50%_-20%,rgba(167,139,250,0.12),transparent)] pointer-events-none" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_50%_at_50%_-20%,rgba(184,151,255,0.12),transparent)] pointer-events-none" />
         <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-violet-400/40 to-transparent" />
 
         <div className="relative z-10 px-6 py-10 sm:px-12 sm:py-14 md:py-16">
           <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-10 lg:gap-12">
             <div className="flex-1 text-center lg:text-left max-w-xl mx-auto lg:mx-0">
               <p className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-violet-500/10 border border-violet-500/25 text-[10px] font-black text-violet-300 uppercase tracking-[0.25em] mb-5">
-                <span className="w-2 h-2 rounded-full bg-violet-400 animate-pulse shadow-[0_0_12px_#c4b5fd]" aria-hidden />
+                <span className="w-2 h-2 rounded-full bg-violet-400 animate-pulse shadow-[0_0_12px_#D3BFFF]" aria-hidden />
                 Creator program
               </p>
               <h3 id="creator-hub-heading" className="text-3xl sm:text-4xl md:text-5xl font-black uppercase italic tracking-tight text-white leading-[1.05] mb-4">
                 Turn your audience into{' '}
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-violet-300 via-violet-400 to-indigo-400 drop-shadow-[0_0_24px_rgba(167,139,250,0.35)]">
+                <span className="text-transparent bg-clip-text bg-gradient-to-r from-violet-300 via-violet-400 to-indigo-400 drop-shadow-[0_0_24px_rgba(184,151,255,0.35)]">
                   income
                 </span>
               </h3>

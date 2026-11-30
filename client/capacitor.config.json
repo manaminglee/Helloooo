@@ -2,23 +2,23 @@
   "appId": "site.helloooo.app",
   "appName": "Helloooo",
   "webDir": "dist",
-  "backgroundColor": "#12100e",
+  "backgroundColor": "#07060f",
   "ios": {
     "contentInset": "automatic",
     "scrollEnabled": true,
-    "backgroundColor": "#12100e",
+    "backgroundColor": "#07060f",
     "preferredContentMode": "mobile",
     "limitsNavigationsToAppBoundDomains": false
   },
   "plugins": {
     "SplashScreen": {
       "launchAutoHide": true,
-      "backgroundColor": "#12100e",
+      "backgroundColor": "#07060f",
       "showSpinner": false
     },
     "StatusBar": {
       "style": "DARK",
-      "backgroundColor": "#12100e"
+      "backgroundColor": "#07060f"
     },
     "PushNotifications": {
       "presentationOptions": ["badge", "sound", "alert"]

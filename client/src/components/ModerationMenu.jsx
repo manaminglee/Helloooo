@@ -23,7 +23,7 @@ export function ModerationMenu({ onReport, onBlock, onMute, onKick, isHost = fal
 
 export function SafetyBanner({ onReport }) {
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-lg border border-white/10 bg-[#161a22] px-3 py-2 text-xs text-white/60">
+    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-lg border border-white/10 bg-[#1B1030] px-3 py-2 text-xs text-white/60">
       <span>Be respectful. No harassment or explicit content.</span>
       {onReport && (
         <button type="button" onClick={onReport} className="min-h-[36px] px-3 rounded-md border border-white/15 text-white/80 hover:bg-white/10 shrink-0">

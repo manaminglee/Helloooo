@@ -10,7 +10,7 @@ export function MiniChatGamePanel({ onSendPrompt }) {
   const game = GAMES[Math.floor(Math.random() * GAMES.length)];
 
   return (
-    <div className="rounded-xl border border-white/10 bg-[#161a22] p-4">
+    <div className="rounded-xl border border-white/10 bg-[#1B1030] p-4">
       <div className="text-xs text-white/50 mb-2">Mini game</div>
       <p className="text-sm text-white mb-3">{game.q}</p>
       <div className="flex flex-wrap gap-2">

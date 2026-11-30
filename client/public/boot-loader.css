@@ -7,7 +7,7 @@
   justify-content: center;
   gap: 1.25rem;
   padding: 1.5rem;
-  background: #12100e;
+  background: #0B0614;
   color: #f4f4f8;
   font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
   text-align: center;
@@ -30,7 +30,7 @@
   height: min(52vw, 280px);
   top: 12%;
   left: -8%;
-  background: #7c3aed;
+  background: #6E2CF2;
   animation: boot-orb-a 5.5s ease-in-out infinite;
 }
 
@@ -39,7 +39,7 @@
   height: min(44vw, 240px);
   bottom: 8%;
   right: -6%;
-  background: #ec4899;
+  background: #FF5E5B;
   animation: boot-orb-b 6.8s ease-in-out infinite;
 }
 
@@ -57,15 +57,15 @@
   inset: 0;
   border-radius: 50%;
   border: 2px solid transparent;
-  border-top-color: rgba(167, 139, 250, 0.85);
+  border-top-color: rgba(184, 151, 255, 0.85);
   border-right-color: rgba(236, 72, 153, 0.35);
   animation: boot-spin 1.15s linear infinite;
 }
 
 .boot-screen__orbit--inner {
   inset: 12px;
-  border-top-color: rgba(45, 212, 191, 0.7);
-  border-right-color: rgba(167, 139, 250, 0.25);
+  border-top-color: rgba(184, 151, 255, 0.7);
+  border-right-color: rgba(184, 151, 255, 0.25);
   animation-duration: 1.65s;
   animation-direction: reverse;
 }
@@ -78,9 +78,9 @@
   border-radius: 999px;
   display: grid;
   place-items: center;
-  background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.14), rgba(8, 10, 18, 0.92) 70%);
+  background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.14), rgba(14, 8, 25, 0.92) 70%);
   border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow: 0 0 0 1px rgba(168, 85, 247, 0.15), 0 12px 40px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 0 0 1px rgba(148, 102, 255, 0.15), 0 12px 40px rgba(0, 0, 0, 0.35);
   animation: boot-pulse 2.4s ease-in-out infinite;
 }
 
@@ -110,7 +110,7 @@
 }
 
 .boot-screen__brand-o {
-  color: #c084fc;
+  color: #B897FF;
 }
 
 .boot-screen__stage {
@@ -133,7 +133,7 @@
   height: 100%;
   width: 40%;
   border-radius: inherit;
-  background: linear-gradient(90deg, #a78bfa, #f472b6, #22d3ee);
+  background: linear-gradient(90deg, #B897FF, #FF7C79, #B897FF);
   animation: boot-progress 1.35s ease-in-out infinite;
 }
 
@@ -155,7 +155,7 @@
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: #c084fc;
+  background: #B897FF;
   animation: boot-dot 1.2s ease-in-out infinite;
 }
 
@@ -167,8 +167,8 @@
 }
 
 @keyframes boot-pulse {
-  0%, 100% { transform: scale(1); box-shadow: 0 0 0 1px rgba(168, 85, 247, 0.15), 0 12px 40px rgba(0, 0, 0, 0.35); }
-  50% { transform: scale(1.04); box-shadow: 0 0 0 1px rgba(168, 85, 247, 0.28), 0 16px 48px rgba(124, 58, 237, 0.22); }
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 1px rgba(148, 102, 255, 0.15), 0 12px 40px rgba(0, 0, 0, 0.35); }
+  50% { transform: scale(1.04); box-shadow: 0 0 0 1px rgba(148, 102, 255, 0.28), 0 16px 48px rgba(110, 44, 242, 0.22); }
 }
 
 @keyframes boot-orb-a {

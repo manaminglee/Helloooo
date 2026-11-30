@@ -7,8 +7,8 @@
 }
 
 .mm-landing--v4 {
-  --c-bg: #0c0c0e;
-  background: #0c0c0e;
+  --c-bg: #0E0819;
+  background: #0E0819;
   color: #f4f4f6;
 }
 
@@ -23,7 +23,7 @@
 .lv4-bg__base {
   position: absolute;
   inset: 0;
-  background: #0c0c0e;
+  background: #0E0819;
 }
 .lv4-bg__grain {
   position: absolute;
@@ -186,7 +186,7 @@ body:has(.mm-landing--v4),
   filter: blur(36px);
   opacity: 0.92;
   background:
-    radial-gradient(ellipse 48% 55% at 34% 50%, rgba(124, 92, 255, 0.72), transparent 70%),
+    radial-gradient(ellipse 48% 55% at 34% 50%, rgba(110, 44, 242, 0.72), transparent 70%),
     radial-gradient(ellipse 46% 52% at 72% 46%, rgba(255, 154, 118, 0.7), transparent 68%),
     radial-gradient(ellipse 30% 40% at 52% 58%, rgba(186, 140, 255, 0.35), transparent 70%);
   will-change: transform;
@@ -254,8 +254,8 @@ body:has(.mm-landing--v4),
   letter-spacing: -0.02em;
   cursor: pointer;
   box-shadow:
-    0 0 0 7px rgba(124, 92, 255, 0.2),
-    0 14px 36px rgba(124, 92, 255, 0.28);
+    0 0 0 7px rgba(110, 44, 242, 0.2),
+    0 14px 36px rgba(110, 44, 242, 0.28);
   animation: lv4-cta-pulse 2.8s ease-in-out infinite;
 }
 .lv4-cta:disabled { opacity: 0.45; cursor: not-allowed; animation: none; box-shadow: none; }
@@ -264,8 +264,8 @@ body:has(.mm-landing--v4),
   outline-offset: 3px;
 }
 @keyframes lv4-cta-pulse {
-  0%, 100% { box-shadow: 0 0 0 6px rgba(124, 92, 255, 0.18), 0 14px 36px rgba(124, 92, 255, 0.24); }
-  50% { box-shadow: 0 0 0 11px rgba(124, 92, 255, 0.3), 0 16px 42px rgba(124, 92, 255, 0.34); }
+  0%, 100% { box-shadow: 0 0 0 6px rgba(110, 44, 242, 0.18), 0 14px 36px rgba(110, 44, 242, 0.24); }
+  50% { box-shadow: 0 0 0 11px rgba(110, 44, 242, 0.3), 0 16px 42px rgba(110, 44, 242, 0.34); }
 }
 .lv4-hero__status {
   margin: 0.7rem 0 0;
@@ -694,7 +694,7 @@ body:has(.mm-landing--v4),
   width: 4.15rem;
   height: 4.15rem;
   border-radius: 999px;
-  border: 2px solid rgba(124, 92, 255, 0.85);
+  border: 2px solid rgba(110, 44, 242, 0.85);
   overflow: hidden;
   display: grid;
   place-items: center;
@@ -716,8 +716,8 @@ body:has(.mm-landing--v4),
   width: 4.15rem;
   height: 4.15rem;
   border-radius: 999px;
-  border: 1.5px dashed rgba(124, 92, 255, 0.45);
-  background: rgba(124, 92, 255, 0.06);
+  border: 1.5px dashed rgba(110, 44, 242, 0.45);
+  background: rgba(110, 44, 242, 0.06);
   color: rgba(255, 255, 255, 0.7);
   font-size: 0.72rem;
   font-weight: 700;

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { HellooooLogo } from './HellooooBrand';
-import { MotionDialog } from '../motion/MotionDialog';
+import { useDialogEffects } from '../motion/MotionDialog';
 import { sanitizeDisplayName } from '../utils/displayName';
 
 const MODE_COPY = {
@@ -18,7 +18,7 @@ const MODE_COPY = {
   },
   group_video: {
     title: 'Join group video',
-    hint: 'Free rooms fit 4 people on camera. Creators can open larger rooms. Your name stays in the room only.',
+    hint: 'Up to 4 people on camera. Your name appears to the room only.',
     cta: 'Enter room',
     icon: '🎥',
   },
@@ -52,6 +52,9 @@ export function JoinUsernameModal({
   const [name, setName] = useState(initialName);
   const [error, setError] = useState('');
   const inputRef = useRef(null);
+  const panelRef = useRef(null);
+  // Escape closes, Tab stays inside, focus returns to the opener.
+  useDialogEffects(open, onCancel, panelRef);
   const copy = MODE_COPY[mode] || MODE_COPY.video;
 
   useEffect(() => {
@@ -61,6 +64,8 @@ export function JoinUsernameModal({
     const t = window.setTimeout(() => inputRef.current?.focus(), 80);
     return () => window.clearTimeout(t);
   }, [open, initialName, mode]);
+
+  if (!open) return null;
 
   const trimmed = name.trim();
   const submit = (e) => {
@@ -75,22 +80,19 @@ export function JoinUsernameModal({
   };
 
   return (
-    <MotionDialog
-      open={open}
-      onClose={onCancel}
-      sheet
-      overlayClassName="z-[6200]"
-      className="mm-join-modal studio-join"
-      titleId="mm-join-title"
-      as="form"
-      layoutId={`studio-mode-${mode}`}
-      panelProps={{ onSubmit: submit }}
+    <div
+      className="mm-modal-overlay mm-modal-overlay--sheet z-[6200]"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="mm-join-title"
+      onClick={onCancel}
     >
-        <div className="studio-join__aside">
-          <strong>{copy.title}</strong>
-          <span>{copy.hint}</span>
-        </div>
-        <div className="studio-join__form">
+      <form
+        ref={panelRef}
+        className="mm-join-modal"
+        onClick={(e) => e.stopPropagation()}
+        onSubmit={submit}
+      >
         <div className="mm-join-modal__glow" aria-hidden />
         <header className="mm-join-modal__head">
           <HellooooLogo size={36} />
@@ -113,7 +115,6 @@ export function JoinUsernameModal({
           }}
           aria-invalid={error ? 'true' : undefined}
           aria-describedby={error ? 'mm-join-error' : undefined}
-          data-autofocus=""
           placeholder="Anonymous"
           maxLength={30}
           autoComplete="nickname"
@@ -159,7 +160,7 @@ export function JoinUsernameModal({
             {copy.cta}
           </button>
         </div>
-        </div>
-    </MotionDialog>
+      </form>
+    </div>
   );
 }

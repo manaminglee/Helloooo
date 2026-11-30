@@ -14,13 +14,29 @@ function subscribePublication(pub) {
 
 function collectParticipantStream(participant) {
   const stream = new MediaStream();
+  // While someone presents, their tile shows the shared screen instead of the camera.
+  const screenPub = participant.getTrackPublication?.(Track.Source.ScreenShare);
+  const sharing = !!(screenPub?.track?.mediaStreamTrack && screenPub.track.mediaStreamTrack.readyState !== 'ended');
   participant.trackPublications.forEach((pub) => {
     const media = pub.track?.mediaStreamTrack;
-    if (media && media.readyState !== 'ended') {
-      try { stream.addTrack(media); } catch { /* already added */ }
-    }
+    if (!media || media.readyState === 'ended') return;
+    if (sharing && pub.kind === Track.Kind.Video && pub.source !== Track.Source.ScreenShare) return;
+    if (pub.source === Track.Source.ScreenShareAudio) return;
+    try { stream.addTrack(media); } catch { /* already added */ }
   });
   return stream;
+}
+
+function participantMediaState(participant) {
+  const mic = participant.getTrackPublication?.(Track.Source.Microphone);
+  const cam = participant.getTrackPublication?.(Track.Source.Camera);
+  const screen = participant.getTrackPublication?.(Track.Source.ScreenShare);
+  return {
+    muted: !mic || !!mic.isMuted,
+    cameraOff: !cam || !!cam.isMuted,
+    screenSharing: !!screen && !screen.isMuted,
+    quality: participant.connectionQuality || 'unknown',
+  };
 }
 
 /**
@@ -39,6 +55,10 @@ export function useLiveKitGroup({
   const [localStream, setLocalStream] = useState(null);
   const [remotes, setRemotes] = useState([]); // { socketId, stream, nickname, country, isCreator }
   const [url, setUrl] = useState('');
+  const [activeSpeakers, setActiveSpeakers] = useState([]); // identities; 'local' for me
+  const [reconnecting, setReconnecting] = useState(false);
+  const [localQuality, setLocalQuality] = useState('unknown');
+  const [screenSharing, setScreenSharing] = useState(false);
   const roomRef = useRef(null);
   const localTracksRef = useRef([]);
 
@@ -54,6 +74,9 @@ export function useLiveKitGroup({
     setLocalStream(null);
     setRemotes([]);
     setConnected(false);
+    setActiveSpeakers([]);
+    setReconnecting(false);
+    setScreenSharing(false);
   }, []);
 
   const rebuildRemotes = useCallback((room) => {
@@ -71,6 +94,7 @@ export function useLiveKitGroup({
         nickname: 'Anonymous',
         country: '',
         isCreator: false,
+        ...participantMediaState(p),
       });
     });
     setRemotes(next);
@@ -139,6 +163,20 @@ export function useLiveKitGroup({
         room.on(RoomEvent.Disconnected, () => {
           setConnected(false);
           setRemotes([]);
+          setReconnecting(false);
+        });
+        room.on(RoomEvent.Reconnecting, () => setReconnecting(true));
+        room.on(RoomEvent.Reconnected, () => { setReconnecting(false); onRefresh(); });
+        room.on(RoomEvent.ActiveSpeakersChanged, (speakers) => {
+          const localId = room.localParticipant?.identity;
+          setActiveSpeakers((speakers || []).map((sp) => (sp.identity === localId ? 'local' : sp.identity)));
+        });
+        room.on(RoomEvent.ConnectionQualityChanged, (quality, participant) => {
+          if (participant?.identity === room.localParticipant?.identity) setLocalQuality(quality || 'unknown');
+          else onRefresh();
+        });
+        room.on(RoomEvent.LocalTrackUnpublished, (pub) => {
+          if (pub?.source === Track.Source.ScreenShare) setScreenSharing(false);
         });
 
         await room.connect(tokenRes.url, tokenRes.token, { autoSubscribe: true });
@@ -188,6 +226,17 @@ export function useLiveKitGroup({
     await room.localParticipant.setCameraEnabled(enabledCam);
   }, []);
 
+  /** Real LiveKit screen share. Resolves to the new sharing state. */
+  const setScreenShareEnabled = useCallback(async (on) => {
+    const room = roomRef.current;
+    if (!room) return false;
+    await room.localParticipant.setScreenShareEnabled(!!on);
+    const pub = room.localParticipant.getTrackPublication(Track.Source.ScreenShare);
+    const sharingNow = !!on && !!pub;
+    setScreenSharing(sharingNow);
+    return sharingNow;
+  }, []);
+
   const replacePublishedVideo = useCallback(async (mediaStreamTrack) => {
     const room = roomRef.current;
     if (!room || !mediaStreamTrack) return;
@@ -211,6 +260,11 @@ export function useLiveKitGroup({
     url,
     localStream,
     remotes,
+    activeSpeakers,
+    reconnecting,
+    localQuality,
+    screenSharing,
+    setScreenShareEnabled,
     setMicEnabled,
     setCameraEnabled,
     replacePublishedVideo,

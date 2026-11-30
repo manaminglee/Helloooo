@@ -202,27 +202,3 @@ export function MotionDialog({
   );
 }
 
-export function PageTransition({ pageKey, children }) {
-  const reduce = useReducedMotion();
-  const skipEnter = useRef(true);
-
-  useEffect(() => {
-    skipEnter.current = false;
-  }, []);
-
-  const enter = reduce || skipEnter.current ? false : { opacity: 0 };
-  return (
-    <AnimatePresence mode="wait" initial={false}>
-      <motion.div
-        key={pageKey}
-        className="sol-page"
-        initial={enter}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        transition={{ duration: reduce ? 0.01 : 0.22, ease }}
-      >
-        {children}
-      </motion.div>
-    </AnimatePresence>
-  );
-}

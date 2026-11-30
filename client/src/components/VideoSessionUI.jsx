@@ -2,8 +2,6 @@
  * Shared UI for VideoChat + GroupVideoRoom: rating, more menu, reactions, devices, banners.
  */
 import { useEffect, useRef, useState } from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
-import { MotionDialog } from '../motion/MotionDialog';
 import { MiniChatGamePanel } from './MiniChatGamePanel';
 import { CountryFlag } from './CountryFlag';
 import { PHASE_3_PRO } from '../constants/features';
@@ -46,10 +44,12 @@ export function ChatMatchStatus({ status, peerCountry, peerName, matchedInterest
 }
 
 export function ConversationRatingModal({ open, onClose, onRate, title = 'How was your chat?' }) {
+  if (!open) return null;
   return (
-    <MotionDialog open={open} onClose={onClose} overlayClassName="z-[2000]" className="mm-modal-surface max-w-sm text-center" titleId="rate-chat-title">
-        <div className="text-4xl mb-4" aria-hidden>⭐</div>
-        <h3 id="rate-chat-title" className="text-lg font-semibold text-white mb-2">{title}</h3>
+    <div className="mm-modal-overlay z-[2000] animate-fade-in" onClick={onClose}>
+      <div className="mm-modal-surface max-w-sm text-center" onClick={(e) => e.stopPropagation()}>
+        <div className="text-4xl mb-4">⭐</div>
+        <h3 className="text-lg font-black uppercase tracking-tight text-white mb-2">{title}</h3>
         <p className="text-[10px] font-bold text-white/30 uppercase tracking-widest mb-8">Anonymous feedback helps improve matches.</p>
         <div className="flex gap-2">
           {['Poor', 'Neutral', 'Elite'].map((label, idx) => (
@@ -63,8 +63,9 @@ export function ConversationRatingModal({ open, onClose, onRate, title = 'How wa
             </button>
           ))}
         </div>
-        <button type="button" onClick={onClose} className="mt-4 text-xs text-white/45 hover:text-white/80">Skip</button>
-    </MotionDialog>
+        <button type="button" onClick={onClose} className="mt-4 text-[10px] text-white/30 hover:text-white/60 uppercase tracking-widest">Skip</button>
+      </div>
+    </div>
   );
 }
 
@@ -104,6 +105,7 @@ export function VideoMoreSheet({
   balance = 0,
   essentialOnly = false,
 }) {
+  if (!open) return null;
   const Item = ({ onClick, label, sub, active, disabled }) => (
     <button
       type="button"
@@ -117,17 +119,11 @@ export function VideoMoreSheet({
   );
 
   return (
-    <MotionDialog
-      open={open}
-      onClose={onClose}
-      sheet
-      overlayClassName="z-[500]"
-      className="mm-modal-surface w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl pb-[max(1rem,env(safe-area-inset-bottom))] max-h-[85vh] custom-scrollbar"
-      titleId="video-more-title"
-    >
+    <div className="mm-modal-overlay mm-modal-overlay--sheet z-[500]" onClick={onClose}>
+      <div className="mm-modal-surface w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl pb-[max(1rem,env(safe-area-inset-bottom))] max-h-[85vh] custom-scrollbar" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-4">
-          <h3 id="video-more-title" className="text-sm font-semibold text-white/80">More options</h3>
-          <button type="button" onClick={onClose} className="text-white/40 hover:text-white px-2 min-h-[44px] min-w-[44px]" aria-label="Close">✕</button>
+          <h3 className="text-xs font-black uppercase tracking-widest text-white/50">More options</h3>
+          <button type="button" onClick={onClose} className="text-white/40 hover:text-white px-2">✕</button>
         </div>
         <div className="grid gap-2">
           {essentialOnly ? (
@@ -201,7 +197,8 @@ export function VideoMoreSheet({
             <MiniChatGamePanel onSendPrompt={(text) => { onIcebreaker?.(text, true); onClose?.(); }} />
           </div>
         )}
-    </MotionDialog>
+      </div>
+    </div>
   );
 }
 
@@ -242,50 +239,34 @@ export function FloatingVideoReactions({ reactions }) {
 }
 
 export function DevicePickerSheet({ open, onClose, videoDevices, audioDevices, selectedVideoId, selectedAudioId, onSelectVideo, onSelectAudio }) {
-  const cameras = videoDevices || [];
-  const mics = audioDevices || [];
+  if (!open) return null;
   return (
-    <MotionDialog
-      open={open}
-      onClose={onClose}
-      sheet
-      overlayClassName="z-[520]"
-      className="mm-modal-surface w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl pb-[max(1rem,env(safe-area-inset-bottom))]"
-      titleId="device-picker-title"
-    >
-        <h3 id="device-picker-title" className="text-sm font-semibold text-white/80 mb-4">Audio and video devices</h3>
-        <label className="block text-xs font-semibold text-white/50 mb-2" htmlFor="mm-camera-select">Camera</label>
-        {cameras.length === 0 ? (
-          <p className="mb-4 text-sm text-white/45" role="status">No cameras found. Check browser permission and try again.</p>
-        ) : (
+    <div className="mm-modal-overlay mm-modal-overlay--sheet z-[520]" onClick={onClose}>
+      <div className="mm-modal-surface w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl pb-[max(1rem,env(safe-area-inset-bottom))]" onClick={(e) => e.stopPropagation()}>
+        <h3 className="text-xs font-black uppercase tracking-widest text-white/50 mb-4">Audio & video devices</h3>
+        <label className="block text-[10px] font-bold text-white/40 uppercase mb-2">Camera</label>
         <select
-          id="mm-camera-select"
           value={selectedVideoId || ''}
           onChange={(e) => onSelectVideo(e.target.value)}
-          className="w-full mb-4 rounded-xl bg-white/5 border border-white/10 px-3 py-2.5 text-sm text-white outline-none focus:border-amber-400/60"
+          className="w-full mb-4 rounded-xl bg-white/5 border border-white/10 px-3 py-2.5 text-sm text-white outline-none focus:border-violet-500/50"
         >
-          {cameras.map((d) => (
-            <option key={d.deviceId} value={d.deviceId} className="bg-[#1c1814]">{d.label || `Camera ${d.deviceId.slice(0, 6)}`}</option>
+          {videoDevices.map((d) => (
+            <option key={d.deviceId} value={d.deviceId} className="bg-[#111]">{d.label || `Camera ${d.deviceId.slice(0, 6)}`}</option>
           ))}
         </select>
-        )}
-        <label className="block text-xs font-semibold text-white/50 mb-2" htmlFor="mm-mic-select">Microphone</label>
-        {mics.length === 0 ? (
-          <p className="text-sm text-white/45" role="status">No microphones found.</p>
-        ) : (
+        <label className="block text-[10px] font-bold text-white/40 uppercase mb-2">Microphone</label>
         <select
-          id="mm-mic-select"
           value={selectedAudioId || ''}
           onChange={(e) => onSelectAudio(e.target.value)}
-          className="w-full rounded-xl bg-white/5 border border-white/10 px-3 py-2.5 text-sm text-white outline-none focus:border-amber-400/60"
+          className="w-full rounded-xl bg-white/5 border border-white/10 px-3 py-2.5 text-sm text-white outline-none focus:border-violet-500/50"
         >
-          {mics.map((d) => (
-            <option key={d.deviceId} value={d.deviceId} className="bg-[#1c1814]">{d.label || `Mic ${d.deviceId.slice(0, 6)}`}</option>
+          {audioDevices.map((d) => (
+            <option key={d.deviceId} value={d.deviceId} className="bg-[#111]">{d.label || `Mic ${d.deviceId.slice(0, 6)}`}</option>
           ))}
         </select>
-        )}
-        <button type="button" onClick={onClose} className="mt-4 w-full py-3 rounded-xl bg-[#f0c48a] text-[#1c140c] text-sm font-semibold">Done</button>
-    </MotionDialog>
+        <button type="button" onClick={onClose} className="mt-4 w-full py-3 rounded-xl bg-violet-600 text-white text-sm font-bold">Done</button>
+      </div>
+    </div>
   );
 }
 
@@ -336,36 +317,36 @@ export function VideoSessionBanners({
 
 export function TipCreatorModal({ open, onClose, onTip, balance, creatorName }) {
   const [amount, setAmount] = useState(10);
+  if (!open) return null;
   const options = [10, 25, 50];
-  const short = Number(balance) < amount;
   return (
-    <MotionDialog open={open} onClose={onClose} overlayClassName="z-[530]" className="mm-modal-surface max-w-xs" titleId="tip-title">
-        <h3 id="tip-title" className="text-base font-semibold text-amber-200 mb-1">Tip creator</h3>
+    <div className="mm-modal-overlay z-[530]" onClick={onClose}>
+      <div className="mm-modal-surface max-w-xs border-amber-500/20" onClick={(e) => e.stopPropagation()}>
+        <h3 className="text-sm font-black text-amber-400 uppercase tracking-widest mb-1">Tip creator</h3>
         <p className="text-xs text-white/50 mb-4">Send coins to @{creatorName || 'creator'}</p>
-        <div className="studio-amounts" role="group" aria-label="Tip amount">
+        <div className="flex gap-2 mb-4">
           {options.map((n) => (
             <button
               key={n}
               type="button"
               onClick={() => setAmount(n)}
-              className={amount === n ? 'is-on' : ''}
-              aria-pressed={amount === n}
+              className={`flex-1 py-2 rounded-xl text-sm font-bold border ${amount === n ? 'bg-amber-500 text-black border-amber-500' : 'border-white/10 text-white/70'}`}
             >
               {n}
             </button>
           ))}
         </div>
-        <p className="text-xs text-white/45 mb-4 text-center">Your balance: {balance} coins</p>
-        {short && <p className="text-xs text-rose-200 mb-3 text-center" role="status">Not enough coins for {amount}. Pick a smaller tip or earn more first.</p>}
+        <p className="text-[10px] text-white/30 mb-4 text-center">Your balance: {balance} coins</p>
         <button
           type="button"
-          disabled={short}
+          disabled={balance < amount}
           onClick={() => { onTip(amount); onClose(); }}
-          className="w-full py-3 rounded-xl bg-amber-400 text-black text-sm font-semibold disabled:opacity-40"
+          className="w-full py-3 rounded-xl bg-amber-500 text-black font-black uppercase text-xs disabled:opacity-40"
         >
           Send {amount} coins
         </button>
-    </MotionDialog>
+      </div>
+    </div>
   );
 }
 
@@ -437,7 +418,7 @@ export function StrangerRevealOverlay({ show, onReveal }) {
 
 export function AudioOnlyFallback({ nickname, onRetryCamera, onAudioOnly, micBlocked = false }) {
   return (
-    <div className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-gradient-to-b from-[#0a0a12] to-black p-6 text-center">
+    <div className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-gradient-to-b from-[#0E0819] to-black p-6 text-center">
       <div className="w-20 h-20 rounded-full bg-violet-500/20 border-2 border-violet-500/40 flex items-center justify-center text-3xl mb-4">🎙️</div>
       <p className="text-sm font-bold text-white mb-1">Camera unavailable</p>
       <p className="text-xs text-white/50 mb-1 max-w-[16rem]">You can retry camera access, or continue with voice only.</p>
@@ -524,7 +505,6 @@ export function VideoMatchmakingStage({
   onRetryCamera,
   onCancel,
 }) {
-  const reduce = useReducedMotion();
   const initial = String(nickname || 'You').trim().slice(0, 1).toUpperCase() || 'Y';
   return (
     <div className="mm-search-stage" aria-live="polite" aria-label="Searching for a match">
@@ -537,18 +517,8 @@ export function VideoMatchmakingStage({
         </div>
       ) : null}
       <div className="mm-search-stage__orb">
-        <motion.span
-          className="mm-search-stage__ring"
-          aria-hidden
-          animate={reduce ? undefined : { scale: [1, 1.12, 1], opacity: [0.7, 0.25, 0.7] }}
-          transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
-        />
-        <motion.span
-          className="mm-search-stage__ring mm-search-stage__ring--2"
-          aria-hidden
-          animate={reduce ? undefined : { scale: [1, 1.2, 1], opacity: [0.45, 0.1, 0.45] }}
-          transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut', delay: 0.35 }}
-        />
+        <span className="mm-search-stage__ring" aria-hidden />
+        <span className="mm-search-stage__ring mm-search-stage__ring--2" aria-hidden />
         <div className="mm-search-stage__preview">
           {hasPreview ? (
             <video
@@ -567,12 +537,7 @@ export function VideoMatchmakingStage({
         </div>
       </div>
       <p className="mm-search-stage__title">Looking for a match<span className="mm-search-stage__dots" /></p>
-      <p className="mm-search-stage__sub">Queue, then interests, then a live connection.</p>
-      <ol className="studio-match__steps">
-        <li className="is-on">In queue</li>
-        <li>Interests</li>
-        <li>Connect</li>
-      </ol>
+      <p className="mm-search-stage__sub">Matching you with someone new</p>
       {tags.length > 0 ? (
         <div className="mm-search-stage__tags">
           {tags.slice(0, 6).map((tag) => (

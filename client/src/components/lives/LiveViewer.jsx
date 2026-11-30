@@ -5,6 +5,7 @@ import { useLivesList } from '../../hooks/useLiveStream';
 import { isMobileLiveDevice } from '../../utils/liveDevice';
 import { getCreatorSessionToken } from '../../utils/creatorAuth';
 import LiveRoom from './LiveRoom';
+import { HellooooLogo } from '../HellooooBrand';
 
 const SWIPE_THRESHOLD = 64;
 
@@ -71,6 +72,7 @@ export default function LiveViewer({ socket, identityHook, initialLiveId = null,
   if (!isMobileLiveDevice()) {
     return (
       <div className="live-desktop-block">
+        <HellooooLogo size={56} className="hl-live-desk__logo" />
         <p style={{ fontSize: 17, fontWeight: 800 }}>Lives are mobile-only</p>
         <p style={{ color: 'rgba(255,255,255,0.55)', fontSize: 14 }}>
           Open this page on your phone to watch and gift creators.

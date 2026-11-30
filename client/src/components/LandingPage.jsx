@@ -33,7 +33,6 @@ import { LandingSideMenu } from './LandingSideMenu';
 import { OnlineViewersBadge } from './OnlineViewersBadge';
 import { CreatorAvatar } from './CreatorAvatar';
 import { JoinUsernameModal } from './JoinUsernameModal';
-import { MotionDialog } from '../motion/MotionDialog';
 
 // Below-the-fold / secondary UI — keep landing first paint light.
 const MiniTrendChart = lazyRetry(() =>
@@ -62,7 +61,7 @@ const AiStatusPill = lazyRetry(() =>
 );
 
 const BlueTick = () => (
-  <span className="inline-flex items-center justify-center w-3 h-3 bg-violet-500 rounded-full ml-1.5 shadow-[0_0_14px_rgba(167,139,250,0.45)]">
+  <span className="inline-flex items-center justify-center w-3 h-3 bg-violet-500 rounded-full ml-1.5 shadow-[0_0_14px_rgba(184,151,255,0.45)]">
     <svg className="w-2 h-2 text-black" fill="currentColor" viewBox="0 0 20 20">
       <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
     </svg>
@@ -181,7 +180,7 @@ const MM_INTEREST_PRESETS_KEY = 'mm_anon_interest_presets_v1';
 const INSIGHTS = [
   'Popular right now: music and gaming rooms.',
   'Tip: add interests before starting a chat for better matches.',
-  'Free group video rooms fit 4 people. Larger rooms are available for creators.',
+  'Group video rooms support up to 4 people.',
   'Your session stays anonymous — no account required.',
   'Report unsafe behavior from any chat screen.',
 ];
@@ -776,14 +775,9 @@ export function LandingPage({ onJoin, connected: appConnected, coinState, isJoin
       />
 
       {/* COMMUNITY POLICY (first-time video / group video) */}
-      <MotionDialog
-        open={showCommunityPolicy}
-        onClose={() => { setShowCommunityPolicy(false); setPendingVideoMode(null); }}
-        closeOnBackdrop={false}
-        overlayClassName="z-[6300]"
-        className="mm-join-modal mm-join-modal--policy"
-        titleId="community-policy-title"
-      >
+      {showCommunityPolicy && (
+        <div className="mm-modal-overlay z-[6300]" role="dialog" aria-modal="true" aria-labelledby="community-policy-title">
+          <div className="mm-join-modal mm-join-modal--policy">
             <h2 id="community-policy-title" className="mm-join-modal__title">Community safety</h2>
             <p className="mm-join-modal__hint">
               Video on Helloooo is anonymous and live. You must be 18+ where required. No nudity, no harassment, no illegal content.
@@ -805,7 +799,9 @@ export function LandingPage({ onJoin, connected: appConnected, coinState, isJoin
                 I understand
               </button>
             </div>
-      </MotionDialog>
+          </div>
+        </div>
+      )}
 
       {/* SCANNING OVERLAY */}
       {scanning && (
@@ -1128,7 +1124,7 @@ export function LandingPage({ onJoin, connected: appConnected, coinState, isJoin
               <HellooooBrand size="md" />
             </div>
             <p className="text-sm text-white/50 leading-relaxed">
-              👋 {HELLOOOO_TAGLINE}. Anonymous interest-based chat, video & audio — built for privacy and real connections.
+              {HELLOOOO_TAGLINE} Anonymous interest-based chat, video & audio, built for privacy and real connections.
             </p>
           </div>
 
@@ -1346,7 +1342,7 @@ export function LandingPage({ onJoin, connected: appConnected, coinState, isJoin
           <div className="relative w-full max-w-sm bg-black border border-white/10 rounded-[50px] p-10 shadow-2xl" onClick={e => e.stopPropagation()}>
             <button onClick={() => { setShowStatusModal(false); setStatusCheckResult(null); setStatusCheckCode(''); }} className="absolute top-6 right-8 text-white/20 hover:text-white transition-colors text-xl">✕</button>
             <div className="text-center mb-8">
-              <div className="w-16 h-16 rounded-full bg-violet-500/10 border border-violet-500/20 flex items-center justify-center mx-auto mb-4 text-2xl shadow-[0_0_24px_rgba(167,139,250,0.2)]">🔍</div>
+              <div className="w-16 h-16 rounded-full bg-violet-500/10 border border-violet-500/20 flex items-center justify-center mx-auto mb-4 text-2xl shadow-[0_0_24px_rgba(184,151,255,0.2)]">🔍</div>
               <h3 className="text-xl font-black italic uppercase tracking-tighter text-white">Check Application Status</h3>
               <p className="text-[10px] font-bold text-white/30 uppercase tracking-widest mt-2">Enter your access code or handle name</p>
             </div>
@@ -1454,7 +1450,7 @@ export function LandingPage({ onJoin, connected: appConnected, coinState, isJoin
 
       {/* CREATOR DASHBOARD MODAL */}
       {showDashboardModal && creatorStatus && (
-        <div className="fixed inset-0 z-[5000] flex flex-col bg-[#050505] animate-in-zoom overflow-hidden" onClick={() => setShowDashboardModal(false)}>
+        <div className="fixed inset-0 z-[5000] flex flex-col bg-[#07040D] animate-in-zoom overflow-hidden" onClick={() => setShowDashboardModal(false)}>
           <div className="mm-creator-dash-bar mm-hide-desktop">
             <button
               type="button"
@@ -1773,37 +1769,41 @@ export function LandingPage({ onJoin, connected: appConnected, coinState, isJoin
       )}
 
       {/* STANDARD MODAL */}
-      <MotionDialog
-        open={!!modal && !!MODALS[modal]}
-        onClose={() => setModal(null)}
-        overlayClassName="z-[6500]"
-        className="mm-modal-surface sol-dialog"
-        titleId="landing-info-title"
-      >
-        <button type="button" onClick={() => setModal(null)} className="sol-dialog__close" aria-label="Close">✕</button>
-        <h3 id="landing-info-title" className="sol-dialog__title">{MODALS[modal]?.title}</h3>
-        <p className="sol-dialog__body">{MODALS[modal]?.body}</p>
-        <button type="button" onClick={() => setModal(null)} className="sol-dialog__action">Got it</button>
-      </MotionDialog>
+      {modal && (
+        <div className="mm-modal-overlay z-[6500] animate-in-zoom" onClick={() => setModal(null)}>
+          <div className="relative w-full max-w-sm bg-black border border-white/10 rounded-[40px] p-10 text-center" onClick={e => e.stopPropagation()}>
+            <button onClick={() => setModal(null)} className="absolute top-6 right-8 text-white/20 hover:text-white transition-colors text-xl">✕</button>
+            <h3 className="text-2xl font-black text-white italic uppercase mb-6 tracking-tighter">{MODALS[modal]?.title}</h3>
+            <p className="text-[11px] text-white/40 leading-relaxed font-bold uppercase tracking-widest whitespace-pre-line">{MODALS[modal]?.body}</p>
+            <button onClick={() => setModal(null)} className="mt-10 w-full h-14 bg-violet-500 text-black font-black uppercase tracking-widest text-[10px] rounded-2xl hover:bg-white transition-all shadow-xl shadow-violet-500/25">Got it</button>
+          </div>
+        </div>
+      )}
 
       {/* CUSTOM APP DIALOG — replaces system alert/confirm */}
-      <MotionDialog
-        open={!!dialog}
-        onClose={() => (dialog?.confirm && dialog?.onCancel ? dialog.onCancel() : dialog?.onConfirm?.())}
-        closeOnBackdrop={false}
-        overlayClassName="z-[7000]"
-        className="mm-modal-surface sol-dialog"
-        titleId="landing-dialog-title"
-      >
-        <h4 id="landing-dialog-title" className="sol-dialog__title">{dialog?.title}</h4>
-        <p className="sol-dialog__body">{dialog?.body}</p>
-        <div className="sol-dialog__row">
-          <button type="button" onClick={dialog?.onConfirm} className="sol-dialog__action">OK</button>
-          {dialog?.confirm && dialog?.onCancel && (
-            <button type="button" onClick={dialog.onCancel} className="sol-dialog__action sol-dialog__ghost">Cancel</button>
-          )}
+      {dialog && (
+        <div className="mm-modal-overlay z-[7000]">
+          <div className="w-full max-w-xs bg-[#0B0614] border border-white/10 rounded-[40px] p-8 shadow-2xl animate-in-zoom">
+            <div className="text-center mb-6">
+              <div className="text-3xl mb-4">{dialog.confirm ? '⚠️' : 'ℹ️'}</div>
+              <h4 className="text-base font-black uppercase tracking-widest text-white italic mb-3">{dialog.title}</h4>
+              <p className="text-[11px] text-white/40 font-bold leading-relaxed">{dialog.body}</p>
+            </div>
+            <div className={`flex gap-3 ${dialog.confirm ? 'flex-row' : 'flex-col'}`}>
+              <button
+                onClick={dialog.onConfirm}
+                className="flex-1 h-12 bg-violet-400 text-black font-black uppercase tracking-widest text-[10px] rounded-2xl hover:bg-white transition-all"
+              >OK</button>
+              {dialog.confirm && dialog.onCancel && (
+                <button
+                  onClick={dialog.onCancel}
+                  className="flex-1 h-12 bg-white/5 border border-white/10 text-white/40 font-black uppercase tracking-widest text-[10px] rounded-2xl hover:bg-white/10 transition-all"
+                >Cancel</button>
+              )}
+            </div>
+          </div>
         </div>
-      </MotionDialog>
+      )}
 
       {showMobileMenu && (
         <LandingSideMenu

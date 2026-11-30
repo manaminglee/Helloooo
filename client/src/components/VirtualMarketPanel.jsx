@@ -5,9 +5,9 @@ import { API_BASE } from '../config/apiBase';
 const STATUS_META = {
   NORMAL: { label: 'Normal', color: '#34d399', dot: '🟢' },
   HIGH_DEMAND: { label: 'High demand', color: '#fb923c', dot: '🟠' },
-  LOW_DEMAND: { label: 'Low demand', color: '#60a5fa', dot: '🔵' },
-  VOLATILE: { label: 'Volatile', color: '#f472b6', dot: '🟣' },
-  PAUSED: { label: 'Stabilized', color: '#fbbf24', dot: '🟡' },
+  LOW_DEMAND: { label: 'Low demand', color: '#B897FF', dot: '🔵' },
+  VOLATILE: { label: 'Volatile', color: '#FF7C79', dot: '🟣' },
+  PAUSED: { label: 'Stabilized', color: '#FFC800', dot: '🟡' },
   MAINTENANCE: { label: 'Maintenance', color: '#94a3b8', dot: '⚪' },
 };
 
