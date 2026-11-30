@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { MiniChatGamePanel } from './MiniChatGamePanel';
 import { CountryFlag } from './CountryFlag';
 import { PHASE_3_PRO } from '../constants/features';
+import { formatNuts } from '../utils/formatNuts';
 
 const REACTION_EMOJIS = ['😂', '🔥', '👏', '❤️', '😮', '🎉'];
 
@@ -158,7 +159,7 @@ export function VideoMoreSheet({
           {onIcebreaker && <Item onClick={onIcebreaker} label="AI icebreaker" sub="Get a conversation starter" />}
           {onCopyLink && <Item onClick={onCopyLink} label="Copy room link" sub="Invite friends to this pod" />}
           {onHandRaise && <Item onClick={onHandRaise} label={handRaised ? 'Lower hand' : 'Raise hand'} sub="Signal you want to speak" active={handRaised} />}
-          {onTip && <Item onClick={onTip} label="Tip creator" sub={`Balance: ${balance} coins`} disabled={balance < 10} />}
+          {onTip && <Item onClick={onTip} label="Tip creator" sub={`Balance: ${formatNuts(balance)} Nuts`} disabled={balance < 10} />}
           {onToggleBandwidth && (
             <Item
               onClick={onToggleBandwidth}
@@ -336,7 +337,7 @@ export function TipCreatorModal({ open, onClose, onTip, balance, creatorName }) 
             </button>
           ))}
         </div>
-        <p className="text-[10px] text-white/30 mb-4 text-center">Your balance: {balance} coins</p>
+        <p className="text-[10px] text-white/30 mb-4 text-center">Your balance: {formatNuts(balance)} Nuts</p>
         <button
           type="button"
           disabled={balance < amount}

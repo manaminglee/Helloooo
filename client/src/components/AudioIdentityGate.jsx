@@ -12,6 +12,7 @@ import { openRazorpayCoinCheckout } from '../utils/paymentCheckout';
 import { VirtualMarketRateChip } from './VirtualMarketPanel';
 import { NutsSymbol } from './NutsSymbol';
 import { HellooooLogo } from './HellooooBrand';
+import { formatNuts } from '../utils/formatNuts';
 
 function UsernameMirrorPreview({ username, nameColor }) {
   const display = username.trim() || 'YourName';
@@ -461,7 +462,7 @@ export function AudioCoinShop({ open, onClose, identity, onBalanceUpdate, shortf
         });
         const v = await verify.json();
         if (v.ok) {
-          setMsg(`+${pack.coins} Nuts added! Level ${v.identity?.level || '—'}`);
+          setMsg(`+${formatNuts(pack.coins)} Nuts added! Level ${v.identity?.level || '—'}`);
           onBalanceUpdate?.(v.identity);
         } else setMsg(v.error || 'Test purchase failed');
         return;
@@ -470,7 +471,7 @@ export function AudioCoinShop({ open, onClose, identity, onBalanceUpdate, shortf
         try {
           const v = await openRazorpayCoinCheckout(data);
           if (v?.ok) {
-            setMsg(`+${pack.coins} Nuts added! Level ${v.identity?.level || '—'}`);
+            setMsg(`+${formatNuts(pack.coins)} Nuts added! Level ${v.identity?.level || '—'}`);
             onBalanceUpdate?.(v.identity);
           } else setMsg(v?.error || 'Payment verification failed');
         } catch (e) {
@@ -499,12 +500,12 @@ export function AudioCoinShop({ open, onClose, identity, onBalanceUpdate, shortf
       <div className="mm-modal-surface max-w-sm nuts-shop" onClick={(e) => e.stopPropagation()}>
         <h3 className="mm-audio-coin-shop__title">Nuts Market</h3>
         <p className="mm-audio-coin-shop__bal">
-          Balance: <strong>{inr(identity?.coins ?? 0)}</strong> Nuts · Lv {identity?.level ?? 0}
+          Balance: <strong>{formatNuts(identity?.coins ?? 0)}</strong> Nuts · Lv {identity?.level ?? 0}
         </p>
 
         {need > 0 && (
           <p className="nuts-shop__need">
-            {inr(need)} Nuts short{suggested ? ` — ${suggested.name} covers it` : ''}
+            {formatNuts(need)} Nuts short{suggested ? ` — ${suggested.name} covers it` : ''}
           </p>
         )}
 
@@ -528,7 +529,7 @@ export function AudioCoinShop({ open, onClose, identity, onBalanceUpdate, shortf
                 <span className="nuts-pack__main">
                   <span className="nuts-pack__coins">
                     <NutsSymbol size={16} />
-                    {inr(p.coins)}
+                    {formatNuts(p.coins)}
                   </span>
                   <span className="nuts-pack__name">{p.name}</span>
                 </span>

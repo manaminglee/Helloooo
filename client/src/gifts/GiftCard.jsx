@@ -2,9 +2,10 @@ import { memo } from 'react';
 import { GiftRenderer } from './GiftRenderer';
 import { useVisibleGiftPreview } from './useVisibleGiftPreview';
 import { NutsSymbol } from '../components/NutsSymbol';
+import { formatNuts } from '../utils/formatNuts';
 
 function nuts(n) {
-  return Number(n || 0).toLocaleString('de-DE');
+  return formatNuts(n || 0);
 }
 
 export const GiftCard = memo(function GiftCard({

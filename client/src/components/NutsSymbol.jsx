@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { formatNuts } from '../utils/formatNuts';
 
 /**
  * Premium Nuts currency mark. Designed to read clearly at 16–24px:
@@ -80,7 +81,7 @@ export function NutsAmount({ amount, size = 14, className = '', showLabel = fals
   return (
     <span className={`mm-nuts-amount ${className}`.trim()}>
       <NutsSymbol size={size} />
-      <span className="mm-nuts-amount__num">{n.toLocaleString()}</span>
+      <span className="mm-nuts-amount__num">{formatNuts(n)}</span>
       {showLabel && <span className="mm-nuts-amount__label">Nuts</span>}
     </span>
   );

@@ -15,6 +15,7 @@ import { API_BASE } from '../config/apiBase';
 import { nextMsgId } from '../utils/uniqueId';
 import { playDing } from '../utils/sounds';
 import { useMessageTtl, formatTtl } from '../hooks/useMessageTtl';
+import { formatNuts } from '../utils/formatNuts';
 
 const MAX_MEDIA_SIZE_MB = 5;
 
@@ -362,7 +363,7 @@ export default function GroupTextRoom({ roomId: roomIdProp, interest: interestPr
     }
     const isVid = file.type.startsWith('video');
     const cost = isVid ? 15 : 10;
-    if (balance < cost) { setToast(`⚠️ Need ${cost} Nuts!`); e.target.value = ''; return; }
+    if (balance < cost) { setToast(`⚠️ Need ${formatNuts(cost)} Nuts!`); e.target.value = ''; return; }
 
     const reader = new FileReader();
     reader.onload = (ev) => {

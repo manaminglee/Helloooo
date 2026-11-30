@@ -4,6 +4,7 @@ import { applyCreatorProfileSeo, applyPageSeo } from '../utils/seo';
 import { HellooooLoader } from './HellooooBrand';
 import { VerifiedBadge } from './icons/VerifiedBadge';
 import { CreatorAvatar } from './CreatorAvatar';
+import { formatNuts } from '../utils/formatNuts';
 
 const API = API_BASE;
 
@@ -12,10 +13,8 @@ function normalizeHandle(raw) {
 }
 
 function compact(n) {
-  const v = Number(n) || 0;
-  if (v < 1000) return String(v);
-  if (v < 1_000_000) return `${(v / 1000).toFixed(v < 10_000 ? 1 : 0).replace(/\.0$/, '')}K`;
-  return `${(v / 1_000_000).toFixed(1).replace(/\.0$/, '')}M`;
+  // Same formatter as Nuts everywhere else: 999 / 7.5K / 2.4M.
+  return formatNuts(Number(n) || 0, { compact: true, compactFrom: 1000 });
 }
 
 /**

@@ -79,6 +79,7 @@ import { loadProMatchPrefs, saveProMatchPrefs } from '../utils/proMatchPrefs';
 import { VideoWelcome } from './video/VideoWelcome';
 import { useVideoPricing } from '../hooks/useVideoPricing';
 import '../styles/video-overhaul.css';
+import { formatNuts } from '../utils/formatNuts';
 
 function MessageSpark({ x, y }) {
   const [active, setActive] = useState(true);
@@ -2383,7 +2384,7 @@ export default function VideoChat({ socket, connected, country, onlineCount, int
       setTimeout(() => setLocalReactions((prev) => prev.filter((r) => r.id !== id)), 3500);
     };
     const onPeerRecording = ({ recording }) => setPeerRecording(!!recording);
-    const onTipReceived = ({ fromNickname, amount }) => setToast(`💰 ${fromNickname} tipped you ${amount} Nuts!`);
+    const onTipReceived = ({ fromNickname, amount }) => setToast(`💰 ${fromNickname} tipped you ${formatNuts(amount)} Nuts!`);
 
     socket.on('room-reaction', onRoomReaction);
     socket.on('peer-recording-status', onPeerRecording);

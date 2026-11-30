@@ -32,6 +32,7 @@ import { useAudioIdentity } from './hooks/useAudioIdentity';
 import { useVisualViewport } from './hooks/useVisualViewport';
 import { selectDisplayBalance } from './utils/walletDisplay';
 import { HellooooLoader } from './components/HellooooBrand';
+import { formatNuts } from './utils/formatNuts';
 // Lazy load off-screen and secondary modules for extreme performance
 const AdminDashboard = lazyRetry(() => import('./components/AdminDashboard'));
 const AgencyDashboard = lazyRetry(() => import('./components/AgencyDashboard'));
@@ -254,7 +255,7 @@ function AppShell() {
           if (gone || !result) return;
           setPaymentNotice(result.alreadyProcessed
             ? 'This Nuts pack was already added to your wallet.'
-            : `Nuts added — ${Number(result.coins || 0).toLocaleString()} Nuts${result.bonus ? ` (+${result.bonus} first-buy bonus)` : ''}.`);
+            : `Nuts added — ${formatNuts(result.coins || 0)} Nuts${result.bonus ? ` (+${formatNuts(result.bonus)} first-buy bonus)` : ''}.`);
         })
         .catch((e) => { if (!gone) setPaymentNotice(e.message || 'Payment verification failed.'); })
         .finally(() => { if (!gone) clearPaymentQuery(); });

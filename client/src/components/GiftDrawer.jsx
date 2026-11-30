@@ -77,7 +77,7 @@ export function GiftDrawer({
     const onBought = ({ coins: added, balance }) => {
       if (balance !== undefined) setDisplayCoins(balance);
       else if (added) setDisplayCoins((c) => c + added);
-      setNotice({ type: 'ok', text: `+${added} Nuts added` });
+      setNotice({ type: 'ok', text: `+${formatNuts(added)} Nuts added` });
       setTab('gifts');
       setTimeout(() => setNotice(null), 2500);
     };
@@ -191,7 +191,7 @@ export function GiftDrawer({
       await purchaseCoinPack(pack, audioUsername, {
         onSuccess: (result) => {
           if (result.balance != null) setDisplayCoins(result.balance);
-          setNotice({ type: 'ok', text: `+${pack.coins} Nuts added` });
+          setNotice({ type: 'ok', text: `+${formatNuts(pack.coins)} Nuts added` });
           setTab('gifts');
           setTimeout(() => setNotice(null), 2500);
         },

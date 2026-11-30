@@ -11,6 +11,7 @@ import {
 import { unlockGiftAudio } from './GiftSoundManager';
 import { NutsSymbol } from '../components/NutsSymbol';
 import './gifts.css';
+import { formatNuts } from '../utils/formatNuts';
 
 let catalogCache = null;
 let catalogPromise = null;
@@ -33,7 +34,7 @@ const PER_PAGE = 8;
 const LOVE_IDS = new Set(['hug_heart', 'heart_wings', 'rose_bear', 'cupid_bolt', 'true_bloom', 'petal_mask']);
 
 function nuts(n) {
-  return Number(n || 0).toLocaleString('de-DE');
+  return formatNuts(n || 0);
 }
 
 function chunk(list, size) {

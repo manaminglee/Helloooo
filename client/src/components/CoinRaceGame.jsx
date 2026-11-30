@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import RaceTrackCanvas from './RaceTrackCanvas';
+import { formatNuts } from '../utils/formatNuts';
 
 /**
  * Shared coin race — every member of the audio channel sees the SAME race,
@@ -109,7 +110,7 @@ export function CoinRaceGame({ socket, channelId, coins = 0 }) {
                 Solo or versus · boost only near roadside coins · hazards punish spam. Hard loot.
               </p>
             </div>
-            <span className="text-xs font-bold text-amber-300 shrink-0 tabular-nums">🪙 {coins}</span>
+            <span className="text-xs font-bold text-amber-300 shrink-0 tabular-nums">🪙 {formatNuts(coins)}</span>
           </div>
         </div>
         <div className="px-4 pb-4">
@@ -173,7 +174,7 @@ export function CoinRaceGame({ socket, channelId, coins = 0 }) {
         <div className="flex items-center gap-2 shrink-0 text-[11px] font-bold">
           <span className="text-amber-300 tabular-nums">POT {game.pot}</span>
           <span className="text-white/25">|</span>
-          <span className="text-white/60 tabular-nums">🪙 {coins}</span>
+          <span className="text-white/60 tabular-nums">🪙 {formatNuts(coins)}</span>
         </div>
       </div>
 

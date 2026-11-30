@@ -33,6 +33,7 @@ import { LandingSideMenu } from './LandingSideMenu';
 import { OnlineViewersBadge } from './OnlineViewersBadge';
 import { CreatorAvatar } from './CreatorAvatar';
 import { JoinUsernameModal } from './JoinUsernameModal';
+import { formatNuts } from '../utils/formatNuts';
 
 // Below-the-fold / secondary UI — keep landing first paint light.
 const MiniTrendChart = lazyRetry(() =>
@@ -1581,7 +1582,7 @@ export function LandingPage({ onJoin, connected: appConnected, coinState, isJoin
                           <div className="mt-4 max-w-md">
                             <div className="flex justify-between text-[9px] font-black uppercase tracking-widest text-white/35 mb-1">
                               <span>Payout threshold</span>
-                              <span className="tabular-nums">{coins.toLocaleString()} / {CREATOR_MIN_WITHDRAWAL_COINS.toLocaleString()} coins</span>
+                              <span className="tabular-nums">{formatNuts(coins)} / {formatNuts(CREATOR_MIN_WITHDRAWAL_COINS)} coins</span>
                             </div>
                             <div className="h-2 rounded-full bg-white/10 overflow-hidden border border-white/10">
                               <div className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-500" style={{ width: `${pct}%` }} />
@@ -1593,7 +1594,7 @@ export function LandingPage({ onJoin, connected: appConnected, coinState, isJoin
                     <button
                       type="button"
                       disabled={(creatorStatus.coins_earned || 0) < CREATOR_MIN_WITHDRAWAL_COINS}
-                      title={(creatorStatus.coins_earned || 0) < CREATOR_MIN_WITHDRAWAL_COINS ? `Need ${CREATOR_MIN_WITHDRAWAL_COINS.toLocaleString()} creator coins to request payout` : 'Request payout'}
+                      title={(creatorStatus.coins_earned || 0) < CREATOR_MIN_WITHDRAWAL_COINS ? `Need ${formatNuts(CREATOR_MIN_WITHDRAWAL_COINS)} creator coins to request payout` : 'Request payout'}
                       onClick={requestPayoutFromDashboard}
                       className="px-6 py-3.5 bg-emerald-500 text-black font-black uppercase tracking-widest text-[10px] rounded-2xl hover:bg-white transition-all disabled:opacity-40 disabled:cursor-not-allowed"
                     >Request Payout</button>
