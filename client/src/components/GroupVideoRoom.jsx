@@ -434,6 +434,19 @@ export default function GroupVideoRoom({ roomId: roomIdProp, interest: interestP
   const [localReactions, setLocalReactions] = useState([]); // {id, emoji, x, y}
   const audioAnalyzersRef = useRef(new Map()); // socketId -> analyzer
   const typingTimerRef = useRef(null);
+  const myTypingRef = useRef({ last: 0, timer: null });
+  // Tell the room we are typing (the server already relays `typing` to
+  // members as `stranger-typing`); throttled, with an idle stop after 2s.
+  const emitGroupTyping = () => {
+    const rid = roomIdRef.current || roomId;
+    if (!socket || !rid) return;
+    const t = myTypingRef.current;
+    const now = Date.now();
+    if (now - t.last > 1500) { t.last = now; socket.emit('typing', { roomId: rid, isTyping: true }); }
+    clearTimeout(t.timer);
+    t.timer = setTimeout(() => { t.last = 0; socket.emit('typing', { roomId: rid, isTyping: false }); }, 2000);
+  };
+  useEffect(() => () => clearTimeout(myTypingRef.current.timer), []);
   const chatNoticeTimerRef = useRef(null);
   const inputRef = useRef(null);
   const connTimerRef = useRef(null);
@@ -2253,7 +2266,7 @@ export default function GroupVideoRoom({ roomId: roomIdProp, interest: interestP
               <input
                 type="text"
                 value={chatInput}
-                onChange={(e) => setChatInput(e.target.value)}
+                onChange={(e) => { setChatInput(e.target.value); emitGroupTyping(); }}
                 onKeyDown={(e) => e.key === 'Enter' && sendMessage()}
                 className="mm-group-desk-chat__input hl-gchat__input"
                 placeholder="Message the group…"
