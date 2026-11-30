@@ -511,7 +511,7 @@ function registerRaceGame(app, io, deps) {
           }
           if (!result?.ok) {
             sock.emit('game:error', {
-              message: result?.error || 'Not enough coins for this entry fee.',
+              message: result?.error || 'Not enough Nuts for this entry fee.',
               needCoins: g.entryFee,
             });
             // A ready quorum may have been waiting on this join to settle.

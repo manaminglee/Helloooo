@@ -237,7 +237,7 @@ function registerDmChat(app, io, deps = {}) {
       });
       if (!debit?.ok) {
         const insufficient = /not enough/i.test(debit?.error || '');
-        return { ok: false, error: insufficient ? 'Not enough coins' : (debit?.error || 'Gift failed'), insufficient, needed: gift.cost };
+        return { ok: false, error: insufficient ? 'Not enough Nuts' : (debit?.error || 'Gift failed'), insufficient, needed: gift.cost };
       }
       // Credit the recipient when they own an audio wallet.
       const recipientAudio = audioUsernameOf(toKey);

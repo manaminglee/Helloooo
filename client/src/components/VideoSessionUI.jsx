@@ -590,7 +590,7 @@ export function VideoSessionPausedOverlay({
     <div className="mm-video-paused" role="dialog" aria-label="Video time is up">
       <div className="mm-video-paused__card">
         <h3>Free video time is up</h3>
-        <p>You can keep typing, or spend coins to turn the cameras back on.</p>
+        <p>You can keep typing, or spend Nuts to turn the cameras back on.</p>
         <div className="mm-video-paused__actions">
           <button type="button" className="mm-btn mm-btn--primary" onClick={onExtend}>
             +{Math.round((coins.extendSessionSeconds || 600) / 60)} min · {coins.extendSessionCoins || 15} coins

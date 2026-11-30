@@ -317,7 +317,7 @@ export default function GroupTextRoom({ roomId: roomIdProp, interest: interestPr
   };
 
   const send3dEmoji = (emoji) => {
-    if (balance < 5) { setToast('⚠️ Need 5 coins!'); return; }
+    if (balance < 5) { setToast('⚠️ Need 5 Nuts!'); return; }
     socket?.emit('send-3d-emoji', { roomId: roomIdRef.current, emoji });
     setShowEmojiPicker(false);
   };
@@ -362,7 +362,7 @@ export default function GroupTextRoom({ roomId: roomIdProp, interest: interestPr
     }
     const isVid = file.type.startsWith('video');
     const cost = isVid ? 15 : 10;
-    if (balance < cost) { setToast(`⚠️ Need ${cost} coins!`); e.target.value = ''; return; }
+    if (balance < cost) { setToast(`⚠️ Need ${cost} Nuts!`); e.target.value = ''; return; }
 
     const reader = new FileReader();
     reader.onload = (ev) => {

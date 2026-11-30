@@ -178,7 +178,7 @@ export function GiftDrawer({
 
   const buyPack = async (pack) => {
     if (!audioUsername) {
-      setNotice({ type: 'err', text: 'Sign in with your voice identity to buy coins.' });
+      setNotice({ type: 'err', text: 'Sign in with your voice identity to buy Nuts.' });
       setTimeout(() => setNotice(null), 4000);
       return;
     }
@@ -205,7 +205,7 @@ export function GiftDrawer({
     <div className="fixed inset-x-0 bottom-0 z-[600] sm:inset-auto sm:right-4 sm:bottom-20 sm:w-[24rem]">
       <div className="rounded-t-2xl sm:rounded-2xl border border-white/12 bg-[#160C26] p-4 shadow-2xl max-h-[78dvh] flex flex-col">
         <div className="flex items-center justify-between mb-3">
-          <h4 className="text-sm font-semibold text-white">Gifts & coins</h4>
+          <h4 className="text-sm font-semibold text-white">Gifts & Nuts</h4>
           <div className="flex items-center gap-3">
             <span className="text-[11px] text-amber-300 font-semibold">🪙 {displayCoins}</span>
             <button type="button" onClick={onClose} className="text-white/50 hover:text-white text-lg leading-none">×</button>
@@ -214,7 +214,7 @@ export function GiftDrawer({
 
         <div className="flex gap-1 mb-3 p-0.5 rounded-xl bg-white/5">
           <button type="button" onClick={() => setTab('gifts')} className={`flex-1 text-[11px] font-bold py-2 rounded-lg ${tab === 'gifts' ? 'bg-amber-500/20 text-amber-200' : 'text-white/45'}`}>Send gifts</button>
-          <button type="button" onClick={() => setTab('packs')} className={`flex-1 text-[11px] font-bold py-2 rounded-lg ${tab === 'packs' ? 'bg-amber-500/20 text-amber-200' : 'text-white/45'}`}>Buy coins</button>
+          <button type="button" onClick={() => setTab('packs')} className={`flex-1 text-[11px] font-bold py-2 rounded-lg ${tab === 'packs' ? 'bg-amber-500/20 text-amber-200' : 'text-white/45'}`}>Buy Nuts</button>
         </div>
 
         {tab === 'packs' ? (
@@ -230,9 +230,10 @@ export function GiftDrawer({
                 <span className="text-2xl">{p.icon}</span>
                 <span className="flex-1 min-w-0">
                   <span className="block text-sm font-bold text-white">{p.name} {p.badge ? `· ${p.badge}` : ''}</span>
-                  <span className="text-[11px] text-amber-300">{p.coins} coins</span>
+                  <span className="text-[11px] text-amber-300">{Number(p.coins).toLocaleString('en-IN')} Nuts</span>
                 </span>
-                <span className="text-xs font-bold text-white/70">${p.priceUsd}</span>
+                {/* Checkout charges in rupees (Cashfree / Razorpay) — show the price actually charged, same as the Nuts shop. */}
+                <span className="text-xs font-bold text-white/70">₹{Number(p.priceInr).toLocaleString('en-IN')}</span>
               </button>
             ))}
             <p className="text-[10px] text-white/35">Secure checkout via Cashfree or Razorpay. Sign in with your voice identity first.</p>
@@ -241,7 +242,7 @@ export function GiftDrawer({
           <>
             {coins <= 0 && displayCoins <= 0 && (
               <p className="mb-2 text-[11px] text-amber-200/90 bg-amber-500/10 border border-amber-400/25 rounded-lg px-3 py-2">
-                You have 0 coins. Open <button type="button" className="underline font-bold" onClick={() => setTab('packs')}>Buy coins</button> or wait for your activity bonus.
+                You have 0 Nuts. Open <button type="button" className="underline font-bold" onClick={() => setTab('packs')}>Buy Nuts</button> or wait for your activity bonus.
               </p>
             )}
 

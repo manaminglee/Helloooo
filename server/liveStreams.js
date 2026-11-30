@@ -695,7 +695,7 @@ function registerLiveStreams(app, io, deps) {
       const insufficient = /not enough/i.test(debit?.error || '');
       return {
         ok: false,
-        error: insufficient ? 'Not enough coins' : (debit?.error || 'Gift failed'),
+        error: insufficient ? 'Not enough Nuts' : (debit?.error || 'Gift failed'),
         insufficient,
         needed: gift.cost,
         balance: debit?.balance,
