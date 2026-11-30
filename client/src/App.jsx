@@ -20,7 +20,7 @@ import { unlockIosMedia } from './utils/iosMediaUnlock';
 import { UnblockPaymentModal } from './components/UnblockPaymentModal';
 import { ToastProvider, useToast } from './components/Toast';
 import { ConnectionBanner } from './components/ConnectionBanner';
-import { verifyStripeReturn } from './utils/paymentCheckout';
+import { verifyStripeReturn, verifyCoinOrderReturn } from './utils/paymentCheckout';
 import { LowPowerProvider } from './context/LowPowerContext';
 import { useSocket } from './hooks/useSocket';
 import { useCoins } from './hooks/useCoins';
@@ -235,6 +235,9 @@ function AppShell() {
       url.searchParams.delete('payment');
       url.searchParams.delete('session_id');
       url.searchParams.delete('product');
+      url.searchParams.delete('order_id');
+      url.searchParams.delete('package');
+      url.searchParams.delete('audio');
       window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
     };
 
@@ -242,6 +245,20 @@ function AppShell() {
       setPaymentNotice('Payment cancelled.');
       clearPaymentQuery();
       return;
+    }
+
+    if (payment === 'coins') {
+      let gone = false;
+      verifyCoinOrderReturn(params)
+        .then((result) => {
+          if (gone || !result) return;
+          setPaymentNotice(result.alreadyProcessed
+            ? 'This Nuts pack was already added to your wallet.'
+            : `Nuts added — ${Number(result.coins || 0).toLocaleString()} Nuts${result.bonus ? ` (+${result.bonus} first-buy bonus)` : ''}.`);
+        })
+        .catch((e) => { if (!gone) setPaymentNotice(e.message || 'Payment verification failed.'); })
+        .finally(() => { if (!gone) clearPaymentQuery(); });
+      return () => { gone = true; };
     }
 
     if (payment !== 'success') return;

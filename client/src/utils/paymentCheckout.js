@@ -95,6 +95,25 @@ export async function startPayment(product, { onSuccess, onError } = {}) {
   throw new Error(data.message || 'Payment provider not configured');
 }
 
+/**
+ * Cashfree sends the buyer back to `?payment=coins&order_id=…`. Ask the server
+ * to verify the order with Cashfree and credit the pack (once per order).
+ */
+export async function verifyCoinOrderReturn(searchParams) {
+  if (searchParams.get('payment') !== 'coins') return null;
+  const orderId = searchParams.get('order_id');
+  if (!orderId) return null;
+  const res = await fetch(`${API_BASE}/api/payment/coins/verify`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
+    body: JSON.stringify({ orderId }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.ok) throw new Error(data.error || 'Payment not completed yet');
+  return { ...data, product: 'coins' };
+}
+
 export async function verifyStripeReturn(searchParams) {
   const payment = searchParams.get('payment');
   const sessionId = searchParams.get('session_id');
@@ -119,7 +138,7 @@ export async function fetchPaymentConfig() {
  * Open Razorpay Checkout for a Nuts coin pack order created by the server.
  */
 export async function purchaseCoinPack(pack, audioUsername, { onSuccess, onError } = {}) {
-  if (!pack?.id || !audioUsername) throw new Error('Sign in to buy coins');
+  if (!pack?.id || !audioUsername) throw new Error('Sign in to buy Nuts');
   const res = await fetch(`${API_BASE}/api/payment/coins/create-order`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -129,7 +148,9 @@ export async function purchaseCoinPack(pack, audioUsername, { onSuccess, onError
   const data = await res.json();
   if (!res.ok) throw new Error(data.error || 'Checkout unavailable');
 
-  if (data.provider === 'test' || data.testMode) {
+  // Only the simulated provider confirms instantly. Razorpay/Cashfree test
+  // keys also report testMode, but they still need the real checkout.
+  if (data.provider === 'test') {
     const verify = await fetch(`${API_BASE}/api/payment/coins/verify`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
