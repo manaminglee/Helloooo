@@ -66,14 +66,22 @@ export function useCoins() {
     const claimCoins = async () => {
         if (!canClaim) return false;
         try {
-            const res = await fetch(`${API_BASE}/api/user/claim`, { method: 'POST', credentials: 'include' });
+            // Signed-in voice users get the reward in the wallet they see.
+            let audioSession = null;
+            try { audioSession = sessionStorage.getItem('mm_audio_session'); } catch { /* private mode */ }
+            const res = await fetch(`${API_BASE}/api/user/claim`, {
+                method: 'POST',
+                credentials: 'include',
+                headers: audioSession ? { 'x-audio-session': audioSession } : undefined,
+            });
             if (res.ok) {
                 const data = await res.json();
-                setBalance(data.coins);
+                if (Number.isFinite(Number(data.coins))) setBalance(Number(data.coins));
                 setStreak(data.streak);
                 setCanClaim(false);
                 setNextClaim(CLAIM_INTERVAL_MS);
-                return true;
+                const payout = Number(data.payout);
+                return Number.isFinite(payout) && payout > 0 ? payout : true;
             }
             // Server rejected (usually too early) — resync instead of leaving UI claimable.
             await fetchStatus(0);

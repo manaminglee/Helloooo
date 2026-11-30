@@ -210,13 +210,13 @@ export function SkipProSheet({
         {paymentsOn && !isPro && (
           <button type="button" className="mm-skip-pro-sheet__action" onClick={() => setShowUpgrade((v) => !v)}>
             <span>Get Pro for included filters</span>
-            <span className="mm-skip-pro-sheet__hint">Optional — filters also work with coins</span>
+            <span className="mm-skip-pro-sheet__hint">Optional — filters also work with Nuts</span>
           </button>
         )}
 
         {showUpgrade && !isPro && (
           <div className="mm-skip-pro-sheet__upgrade">
-            <p className="text-[11px] text-violet-200/90 mb-2">Pro includes filters and reconnect without spending coins</p>
+            <p className="text-[11px] text-violet-200/90 mb-2">Pro includes filters and reconnect without spending Nuts</p>
             <button type="button" disabled={payLoading} className="mm-btn mm-btn--primary w-full !text-xs mb-2" onClick={payForPro}>
               {payLoading ? 'Opening checkout…' : 'Get Pro — Stripe / Razorpay'}
             </button>

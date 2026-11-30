@@ -461,6 +461,8 @@ const SPEND_MAX_AMOUNT = 10000; // absolute sanity cap, even for table-priced sp
 
 const ipActivity = new Map(); // ip -> { firstSeen, lastSeen, persisted }
 const coinUsers = new Map(); // ip -> { coins, last_claim, streak, ... }
+const referralInFlight = new Set(); // `${creatorId}:${ip}` while a referral payout is being written
+const activityPaceByIp = new Map(); // ip -> last accepted accumulate-activity heartbeat (ms)
 /** Assigned after registerEconomy — used by claim/spend/admin routes via late binding. */
 let economy = null;
 
@@ -2442,6 +2444,12 @@ app.post('/api/creators/verify-ref', async (req, res) => {
       creator = localDb.creators.find(c => c.referral_code === code);
     }
     if (!creator) return res.status(404).json({ error: 'Creator not found' });
+    // Check-then-insert below is async; two requests racing for the same
+    // visitor must not both pay out.
+    const inflightKey = `${creator.id}:${visitorIp}`;
+    if (referralInFlight.has(inflightKey)) return res.json({ success: true, already_claimed: true });
+    referralInFlight.add(inflightKey);
+    res.on('finish', () => referralInFlight.delete(inflightKey));
     let logExists = false;
     if (supabase) {
       const { data } = await supabase.from('referral_logs').select('*').eq('creator_id', creator.id).eq('visitor_ip', visitorIp).single();
@@ -3159,6 +3167,15 @@ app.post('/api/user/credit-age', async (req, res) => {
   res.json({ success: true });
 });
 
+/** Voice-wallet key for an HTTP request that carries a live voice session. */
+function audioWalletKeyFromReq(req) {
+  const token = String(req.headers['x-audio-session'] || '').trim();
+  if (!token || !audioIdentity?.sessionFromToken) return null;
+  const session = audioIdentity.sessionFromToken(token);
+  const key = session?.username ? String(session.username).toLowerCase() : null;
+  return key && audioIdentity.getByUsername?.(key) ? key : null;
+}
+
 app.get('/api/user/coins', async (req, res) => {
   const ip = getClientIp(req);
   try {
@@ -3204,6 +3221,16 @@ app.post('/api/user/claim', async (req, res) => {
       const bonus = streak > 1 ? Math.min((streak - 1) * 5, 50) : 0;
       const payout = 30 + bonus;
 
+      // Signed in to a voice identity? The reward goes to the wallet the
+      // navbar shows. The cooldown stays per IP, so this cannot be farmed by
+      // switching accounts.
+      const audioKey = audioWalletKeyFromReq(req);
+      if (audioKey) {
+        const credited = await audioIdentity.credit(audioKey, payout, 'daily_claim', { streak, bonus, ip });
+        if (!credited.ok) return { ok: false, error: credited.error || 'Claim failed' };
+        await updateCoinUser(ip, { last_claim: now, last_claim_date: today, streak });
+        return { ok: true, coins: Math.max(0, Number(user.coins) || 0), audioCoins: credited.balance, wallet: 'voice', streak, bonus };
+      }
       await updateCoinUser(ip, {
         last_claim: now,
         last_claim_date: today,
@@ -3211,11 +3238,11 @@ app.post('/api/user/claim', async (req, res) => {
       });
       const credited = await economy.applyCredit(ip, payout, 'daily_claim', { streak, bonus });
       if (!credited.ok) return { ok: false, error: credited.error || 'Claim failed' };
-      return { ok: true, coins: credited.balance, streak, bonus };
+      return { ok: true, coins: credited.balance, wallet: 'guest', streak, bonus };
     });
 
     if (!result.ok) return res.status(400).json({ error: result.error });
-    res.json({ coins: result.coins, streak: result.streak, bonus: result.bonus });
+    res.json({ coins: result.coins, audioCoins: result.audioCoins, wallet: result.wallet, streak: result.streak, bonus: result.bonus, payout: 30 + (result.bonus || 0) });
   } catch (e) {
     res.status(500).json({ error: 'Claim failed' });
   }
@@ -3240,7 +3267,7 @@ app.post('/api/user/spend', async (req, res) => {
     if (!economy?.debit) return res.status(503).json({ error: 'Economy unavailable' });
     const result = await economy.debit(ip, charge, `spend_${reason}`, { reason });
     if (!result.ok) {
-      return res.status(400).json({ error: result.error || 'Insufficient coins' });
+      return res.status(400).json({ error: result.error || 'Not enough Nuts' });
     }
     res.json({ success: true, balance: result.balance });
   } catch (e) {
@@ -3521,6 +3548,16 @@ economy = registerEconomy(app, io, {
 });
 
 audioIdentity.setMigrateGuestWallet?.((ip, key) => economy.wallet.migrateGuestToAudio(ip, key));
+
+// Voice-wallet changes reach every tab of that identity, whatever moved them.
+audioIdentity.setBalanceListener?.((usernameKey, identity) => {
+  for (const [sid, user] of users.entries()) {
+    if (String(user.audioIdentity?.username || '').toLowerCase() !== usernameKey) continue;
+    user.audioIdentity = identity;
+    io.to(sid).emit('audio-identity:ready', identity);
+    io.to(sid).emit('coins-updated', { coins: identity.coins, reason: 'wallet_update', audio: true });
+  }
+});
 
 const pushNotify = registerPushNotifications(app, {
   supabase,
@@ -3866,6 +3903,8 @@ io.on('connection', (socket) => {
   // Uniform handler registration: wraps every handler in try/catch so a failing
   // async handler logs and emits `error` instead of an unhandled rejection.
   const on = (eventName, fn) => socket.on(eventName, wrapSocketHandler(socket, eventName, fn));
+  /** The wallet this socket sees: voice wallet when signed in, else the guest (IP) wallet. */
+  const walletCtx = () => economy.wallet.ctxFromSocket(socket.id, ip);
 
   // Bind approved creator session to this socket (Lives / voice / video).
   on('creator:auth', async (data, ack) => {
@@ -4113,7 +4152,7 @@ io.on('connection', (socket) => {
       const bal = await economy.wallet.getBalance(ctx);
       if (bal < filterQuote.coins) {
         socket.emit('video:need-coins', {
-          message: `Those match options cost ${filterQuote.coins} coins.`,
+          message: `Those match options cost ${filterQuote.coins} Nuts.`,
           needCoins: filterQuote.coins,
           balance: bal,
           items: filterQuote.items,
@@ -4265,7 +4304,7 @@ io.on('connection', (socket) => {
         );
         if (!spend.ok) {
           socket.emit('video:need-coins', {
-            message: spend.error || 'Not enough coins for those filters.',
+            message: spend.error || 'Not enough Nuts for those filters.',
             needCoins: spend.needCoins,
             balance: spend.balance,
             items: spend.items,
@@ -4439,7 +4478,7 @@ io.on('connection', (socket) => {
         );
         if (!spend.ok) {
           socket.emit('video:need-coins', {
-            message: spend.error || 'Not enough coins to open that room.',
+            message: spend.error || 'Not enough Nuts to open that room.',
             needCoins: spend.needCoins,
             balance: spend.balance,
             items: spend.items,
@@ -4470,12 +4509,24 @@ io.on('connection', (socket) => {
         );
         if (!spend.ok) {
           socket.emit('video:need-coins', {
-            message: `This room costs ${fee} coins to enter.`,
+            message: `This room costs ${fee} Nuts to enter.`,
             needCoins: spend.needCoins || fee,
             balance: spend.balance,
           });
           return;
         }
+      }
+      const added = addUserToRoom(room, socket.id, { id: userData.id, nickname: userData.nickname, country: userData.country, isCreator: userData.isCreator });
+      if (!added) {
+        // Charged but the last seat went first — give the entry fee back.
+        if (fee > 0) {
+          await economy.wallet.credit(economy.wallet.ctxFromSocket(socket.id, ip), fee, 'group_video_entry_refund', { roomId: room.id, reason: 'room_full' });
+        }
+        socket.emit('room-full', { message: 'Room is full. Try again.' });
+        return;
+      }
+      // The host is paid only once the guest is really in the room.
+      if (fee > 0) {
         const hostShare = Math.floor(fee * videoPricing.getVideoPricing().groupVideo.hostEntryShare);
         if (hostShare > 0 && room.hostId && room.hostId !== socket.id) {
           const host = users.get(room.hostId);
@@ -4488,11 +4539,6 @@ io.on('connection', (socket) => {
             );
           }
         }
-      }
-      const added = addUserToRoom(room, socket.id, { id: userData.id, nickname: userData.nickname, country: userData.country, isCreator: userData.isCreator });
-      if (!added) {
-        socket.emit('room-full', { message: 'Room is full. Try again.' });
-        return;
       }
     }
 
@@ -4572,7 +4618,7 @@ io.on('connection', (socket) => {
       );
       if (!spend.ok) {
         return socket.emit('video:need-coins', {
-          message: `This room costs ${fee} coins to enter.`,
+          message: `This room costs ${fee} Nuts to enter.`,
           needCoins: spend.needCoins || fee,
           balance: spend.balance,
         });
@@ -4674,18 +4720,12 @@ io.on('connection', (socket) => {
     const sanitized = sanitize(String(newInterest || '').toLowerCase(), 30);
     if (!sanitized) return socket.emit('error', { message: 'Topic is too short or invalid.' });
 
-    const cUser = await getCoinUser(ip);
-    const balance = Number(cUser.coins) || 0;
-    if (balance < 25) {
-      return socket.emit('error', { message: 'Insufficient Mana (25 Coins Required).' });
-    }
-
-    if (!economy?.debit) {
+    if (!economy?.wallet) {
       return socket.emit('error', { message: 'Economy unavailable.' });
     }
-    const spent = await economy.debit(ip, 25, 'realm_specialize', { roomId });
+    const spent = await economy.wallet.debit(walletCtx(), 25, 'realm_specialize', { roomId });
     if (!spent.ok) {
-      return socket.emit('error', { message: spent.error || 'Insufficient Mana (25 Coins Required).' });
+      return socket.emit('error', { message: 'Not enough Nuts — renaming a room costs 25.' });
     }
 
     room.interest = sanitized;
@@ -4907,12 +4947,12 @@ io.on('connection', (socket) => {
     const amount = Math.min(Math.max(Math.floor(Number(rawAmount) || 0), 1), 500);
     if (amount <= 0) return;
 
-    if (!economy?.debit) {
+    if (!economy?.wallet) {
       return socket.emit('error', { message: 'Economy unavailable.' });
     }
-    const spent = await economy.debit(ip, amount, 'creator_tip', { roomId, targetSocketId });
+    const spent = await economy.wallet.debit(walletCtx(), amount, 'creator_tip', { roomId, targetSocketId });
     if (!spent.ok) {
-      return socket.emit('error', { message: spent.error || 'Insufficient coins' });
+      return socket.emit('error', { message: spent.error || 'Not enough Nuts' });
     }
 
     const creator = target.creatorData;
@@ -4971,7 +5011,7 @@ io.on('connection', (socket) => {
       nonce: nonce || null,
     });
     if (!spend.ok) {
-      return socket.emit('gift:error', { message: spend.error || 'Insufficient coins' });
+      return socket.emit('gift:error', { message: spend.error || 'Not enough Nuts' });
     }
 
     const share = Math.floor(gift.cost * (gift.creatorShare || 0.7));
@@ -5026,17 +5066,24 @@ io.on('connection', (socket) => {
     // Initial data handshake for standard modes
   });
 
-  on('spend-coins', async (data) => {
+  on('spend-coins', async (data, ack) => {
     const { amount, reason } = data || {};
     const reasonKey = String(reason || '');
     const u = users.get(socket.id);
+    // Callers that pass an ack only unlock the feature once the charge has
+    // really happened; the legacy `error` event is still emitted for older clients.
+    const reply = (payload) => { if (typeof ack === 'function') ack(payload); };
+    const fail = (message) => {
+      reply({ ok: false, error: message });
+      return socket.emit('error', { message });
+    };
     if (reasonKey === 'room-boost' && !u?.isCreator) {
-      return socket.emit('error', { message: 'Room boost is for verified creators only.' });
+      return fail('Room boost is for verified creators only.');
     }
     const price = SPEND_PRICES[reasonKey];
     if (price === undefined) {
       // Unknown reason => reject without charging (anti free-form mint).
-      return socket.emit('error', { message: 'Unknown purchase.' });
+      return fail('Unknown purchase.');
     }
     // Server-authoritative charge: the client-declared amount is never trusted
     // unless the table explicitly offers a fixed set of price points.
@@ -5044,23 +5091,26 @@ io.on('connection', (socket) => {
     if (Array.isArray(price)) {
       const clientAmount = Number(amount);
       if (!Number.isInteger(clientAmount) || !price.includes(clientAmount)) {
-        return socket.emit('error', { message: 'Invalid amount for this purchase.' });
+        return fail('Invalid amount for this purchase.');
       }
       charge = clientAmount;
     } else {
       charge = price;
     }
     if (!Number.isFinite(charge) || !Number.isInteger(charge) || charge <= 0 || charge > SPEND_MAX_AMOUNT) {
-      return socket.emit('error', { message: 'Invalid amount.' });
+      return fail('Invalid amount.');
     }
 
-    if (!economy?.debit) {
-      return socket.emit('error', { message: 'Economy unavailable.' });
+    if (!economy?.wallet) {
+      return fail('Economy unavailable.');
     }
-    const spent = await economy.debit(ip, charge, `spend_${reasonKey}`, { reason: reasonKey });
+    // Charge the wallet this person actually sees: the voice wallet when
+    // signed in, the guest wallet otherwise.
+    const spent = await economy.wallet.debit(walletCtx(), charge, `spend_${reasonKey}`, { reason: reasonKey });
     if (!spent.ok) {
-      return socket.emit('error', { message: spent.error || 'Insufficient coins' });
+      return fail(/not enough|insufficient/i.test(spent.error || '') ? `Not enough Nuts — this costs ${charge}.` : (spent.error || 'Payment failed'));
     }
+    reply({ ok: true, charged: charge, balance: spent.balance ?? spent.identity?.coins });
     console.log(`[COINS] User ${socket.id} spent ${charge} for ${reasonKey}`);
   });
 
@@ -5084,7 +5134,11 @@ io.on('connection', (socket) => {
     // faster than 15s are ignored — scripted floods can't farm activity time.
     const nowMs = Date.now();
     if (nowMs - lastActivityAcceptedAt < 15000) return;
+    // Activity is earned per person (IP), not per tab: ten open tabs must not
+    // bank ten times the active time toward the hourly reward.
+    if (nowMs - (activityPaceByIp.get(ip) || 0) < 15000) return;
     lastActivityAcceptedAt = nowMs;
+    activityPaceByIp.set(ip, nowMs);
 
     const { seconds } = data || {};
     const clamped = Math.min(Math.max(Number(seconds) || 0, 0), 60); // Anti-cheat
@@ -5106,8 +5160,8 @@ io.on('connection', (socket) => {
         total_active_seconds: nextTotal,
       });
       cUser.active_seconds = finalActive;
-      if (economy?.credit) {
-        await economy.credit(ip, coinsEarned, 'hourly_active_reward');
+      if (economy?.wallet) {
+        await economy.wallet.credit(walletCtx(), coinsEarned, 'hourly_active_reward');
       }
     } else {
       await updateCoinUser(ip, {
@@ -5148,12 +5202,9 @@ io.on('connection', (socket) => {
     if (!room || !room.users.has(socket.id)) {
       return socket.emit('error', { message: 'You are not in this room.' });
     }
-    const cUser = await getCoinUser(ip);
-
-    if ((cUser.coins || 0) < 5) return socket.emit('error', { message: 'Need 5 coins for 3D Emoji' });
-    if (!economy?.debit) return socket.emit('error', { message: 'Economy unavailable.' });
-    const spent = await economy.debit(ip, 5, '3d_emoji', { roomId });
-    if (!spent.ok) return socket.emit('error', { message: spent.error || 'Need 5 coins for 3D Emoji' });
+    if (!economy?.wallet) return socket.emit('error', { message: 'Economy unavailable.' });
+    const spent = await economy.wallet.debit(walletCtx(), 5, '3d_emoji', { roomId });
+    if (!spent.ok) return socket.emit('error', { message: spent.error || 'Need 5 Nuts for 3D Emoji' });
 
     io.to(roomId).emit('3d-emoji', { roomId, emoji, nickname: u?.nickname || 'Someone', socketId: socket.id });
   });
@@ -5174,12 +5225,9 @@ io.on('connection', (socket) => {
     if (typeof content !== 'string' || !content.startsWith('data:') || content.length > 900 * 1024) {
       return socket.emit('error', { message: 'Media payload too large.' });
     }
-    const cUser = await getCoinUser(ip);
-
     const cost = type === 'video' ? 15 : 10;
-    if ((cUser.coins || 0) < cost) return socket.emit('error', { message: `Need ${cost} coins for Media` });
-    if (!economy?.debit) return socket.emit('error', { message: 'Economy unavailable.' });
-    const spent = await economy.debit(ip, cost, `media_${type}`, { roomId, type });
+    if (!economy?.wallet) return socket.emit('error', { message: 'Economy unavailable.' });
+    const spent = await economy.wallet.debit(walletCtx(), cost, `media_${type}`, { roomId, type });
     if (!spent.ok) return socket.emit('error', { message: spent.error || `Need ${cost} coins for Media` });
 
     io.to(roomId).emit('media-message', { id: generateId('med'), roomId, type, content, nickname: u?.nickname || 'Someone', ts: Date.now(), socketId: socket.id });

@@ -1594,7 +1594,7 @@ export function GroupAudioRoom({
                 </div>
                 {!isPaRoom && (
                   <>
-                    <label className="block text-[10px] font-bold uppercase text-white/40 mb-1">Entry fee (coins)</label>
+                    <label className="block text-[10px] font-bold uppercase text-white/40 mb-1">Entry fee (Nuts)</label>
                     <div className="flex flex-wrap gap-1.5 mb-4">
                       {[0, 5, 10, 25, 50].map((fee) => (
                         <button

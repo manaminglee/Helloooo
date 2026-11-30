@@ -8838,7 +8838,7 @@ textarea {
 /* Coin badge — verification / activity popover (portal, fixed) */
 .mm-coin-popover {
   position: fixed;
-  z-index: 500;
+  z-index: 6100; /* above the mobile side menu (6000), where the badge also lives */
   width: min(17.5rem, calc(100vw - 1rem));
   padding: 1rem 1.1rem;
   border-radius: 1rem;

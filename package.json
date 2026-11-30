@@ -12,7 +12,7 @@
     "dev": "node server/index.js",
     "dev:client": "cd client && npm run dev",
     "build": "cd client && npm run build",
-    "test": "node server/__livetest.js && node server/__agencytest.js && node server/__agencyhttp.js && node server/__sectest.js && node server/__paytest.js && node server/__audioidentitytest.js && node server/__navbalancetest.js && node server/__videopricetest.js && node server/__matchtest.js && playwright test",
+    "test": "node server/__livetest.js && node server/__agencytest.js && node server/__agencyhttp.js && node server/__sectest.js && node server/__paytest.js && node server/__coinstest.js && node server/__audioidentitytest.js && node server/__navbalancetest.js && node server/__videopricetest.js && node server/__matchtest.js && playwright test",
     "test:e2e": "playwright test",
     "test:smoke": "playwright test e2e/smoke.spec.js",
     "test:live": "node server/__livetest.js",

@@ -29,13 +29,14 @@ export function CoinBadge({
 }) {
   const [showPopover, setShowPopover] = useState(false);
   const [isClaiming, setIsClaiming] = useState(false);
-  const [showClaimFeedback, setShowClaimFeedback] = useState(false);
+  const [showClaimFeedback, setShowClaimFeedback] = useState(0);
   const [deduction, setDeduction] = useState(null);
   const [localActive, setLocalActive] = useState(currentActiveSeconds);
   const [popoverPos, setPopoverPos] = useState({ top: 0, left: 0 });
   const prevBalance = useRef(balance);
   const rootRef = useRef(null);
   const triggerRef = useRef(null);
+  const hoverOpenedRef = useRef(false);
 
   const rewardDur = registered ? HOURLY_SECONDS : VERIFY_SECONDS;
   const rewardLabel = registered ? '+30 Nuts / hour active' : '+40 Nuts when verified';
@@ -53,14 +54,8 @@ export function CoinBadge({
     return () => clearInterval(timer);
   }, [localActive, rewardDur]);
 
-  useEffect(() => {
-    const heartbeat = setInterval(() => {
-      if (document.visibilityState === 'visible' && window.socket) {
-        window.socket.emit('accumulate-activity', { seconds: 10 });
-      }
-    }, 10000);
-    return () => clearInterval(heartbeat);
-  }, []);
+  // Activity heartbeats are sent once by App (every 20s). Every badge on the
+  // page used to send its own as well, which double-counted time.
 
   useEffect(() => {
     if (balance < prevBalance.current) {
@@ -84,7 +79,7 @@ export function CoinBadge({
   }, []);
 
   useEffect(() => {
-    if (!showPopover) return undefined;
+    if (!showPopover) { hoverOpenedRef.current = false; return undefined; }
     updatePopoverPos();
     const close = (e) => {
       if (rootRef.current?.contains(e.target)) return;
@@ -109,8 +104,9 @@ export function CoinBadge({
     const ok = await claimCoins();
     setIsClaiming(false);
     if (ok) {
-      setShowClaimFeedback(true);
-      setTimeout(() => setShowClaimFeedback(false), 1200);
+      // claimCoins resolves to the real payout (30 + streak bonus).
+      setShowClaimFeedback(typeof ok === 'number' ? ok : 30);
+      setTimeout(() => setShowClaimFeedback(0), 1200);
       setShowPopover(false);
     }
   };
@@ -189,9 +185,9 @@ export function CoinBadge({
 
   return (
     <div className="relative flex items-center gap-2" ref={rootRef}>
-      {showClaimFeedback && (
+      {showClaimFeedback > 0 && (
         <span className="absolute -top-10 left-1/2 -translate-x-1/2 text-amber-400 font-black text-xs animate-float-up pointer-events-none z-[101] whitespace-nowrap bg-black/60 px-2 py-1 rounded-full border border-amber-500/20">
-          🪙 +{registered ? 30 : 40} COINS
+          🪙 +{showClaimFeedback} Nuts
         </span>
       )}
       {deduction && (
@@ -202,8 +198,17 @@ export function CoinBadge({
       <button
         ref={triggerRef}
         type="button"
-        onMouseEnter={() => !compact && setShowPopover(true)}
+        onMouseEnter={() => {
+          if (compact || showPopover) return;
+          hoverOpenedRef.current = true;
+          setTimeout(() => { hoverOpenedRef.current = false; }, 600);
+          updatePopoverPos();
+          setShowPopover(true);
+        }}
         onClick={() => {
+          // Hovering already opened it — the click that follows must not
+          // immediately close it again.
+          if (hoverOpenedRef.current) { hoverOpenedRef.current = false; return; }
           if (!showPopover) updatePopoverPos();
           setShowPopover((v) => !v);
         }}

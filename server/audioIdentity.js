@@ -642,7 +642,7 @@ function registerAudioIdentity(app, io, deps) {
       if (!rec) return { ok: false, error: 'Identity not found' };
       const delta = Math.floor(Number(amount));
       if (!Number.isFinite(delta) || delta <= 0) return { ok: false, error: 'Invalid amount' };
-      if (rec.coins < delta) return { ok: false, error: 'Not enough coins' };
+      if (rec.coins < delta) return { ok: false, error: 'Not enough Nuts' };
       rec.coins -= delta;
       await persist(usernameKey);
       await journalLedger(usernameKey, -delta, reason, rec.coins, meta);
@@ -880,14 +880,31 @@ function registerAudioIdentity(app, io, deps) {
     }
   });
 
+  /*
+   * Every wallet change is announced to the owner's sockets, so the navbar,
+   * gift drawer and wallet sheet stay in step no matter which feature moved
+   * the coins (DM gifts, agency adjustments, group gifts, payouts…).
+   */
+  let balanceListener = null;
+  const announce = (usernameKey, result) => {
+    if (result?.ok && result.identity && typeof balanceListener === 'function') {
+      try { balanceListener(String(usernameKey || '').toLowerCase(), result.identity); } catch { /* never break a spend */ }
+    }
+    return result;
+  };
+  const creditAndAnnounce = async (key, ...rest) => announce(key, await credit(key, ...rest));
+  const debitAndAnnounce = async (key, ...rest) => announce(key, await debit(key, ...rest));
+  const creditPackAndAnnounce = async (key, ...rest) => announce(key, await creditCoinPack(key, ...rest));
+
   return {
     register,
     login,
     logout,
-    credit,
-    debit,
+    credit: creditAndAnnounce,
+    debit: debitAndAnnounce,
     giftXp,
-    creditCoinPack,
+    creditCoinPack: creditPackAndAnnounce,
+    setBalanceListener(fn) { balanceListener = fn; },
     recordPayment,
     getByUsername,
     getSession,

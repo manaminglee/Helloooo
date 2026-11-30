@@ -210,7 +210,7 @@ async function chargeIfNeeded(wallet, ctx, cost, reason, meta) {
   if (!wallet) return { ok: false, error: 'Wallet unavailable', needCoins: coins };
   const balance = await wallet.getBalance(ctx);
   if (balance < coins) {
-    return { ok: false, error: 'Insufficient coins', needCoins: coins, balance, items: cost.items || [] };
+    return { ok: false, error: 'Not enough Nuts', needCoins: coins, balance, items: cost.items || [] };
   }
   const spend = await wallet.debit(ctx, coins, reason, meta);
   if (!spend?.ok) {
@@ -373,7 +373,7 @@ function attachSocketHandlers(socket, deps) {
     const spend = await chargeIfNeeded(wallet, ctx, cost, wantUnlimited ? 'video_session_unlimited' : 'video_session_extend', { roomId: room.id });
     if (!spend.ok) {
       return socket.emit('video:need-coins', {
-        message: spend.error || 'Not enough coins to extend.',
+        message: spend.error || 'Not enough Nuts to extend.',
         needCoins: spend.needCoins,
         balance: spend.balance,
         items: spend.items,
@@ -523,7 +523,7 @@ function attachSocketHandlers(socket, deps) {
       const spend = await chargeIfNeeded(wallet, ctx, cost, 'group_video_configure', { roomId: room.id });
       if (!spend.ok) {
         return socket.emit('video:need-coins', {
-          message: spend.error || 'Not enough coins to update the room.',
+          message: spend.error || 'Not enough Nuts to update the room.',
           needCoins: spend.needCoins,
           balance: spend.balance,
           items: spend.items,

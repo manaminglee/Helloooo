@@ -107,11 +107,37 @@ async function razorpayCreateOrder({ product, ip, amountInrPaise = null, notes =
   };
 }
 
+/**
+ * Read an order back from Razorpay. The checkout signature only proves that
+ * this payment belongs to this order — what was bought (and for whom) must
+ * come from the order we created, never from the browser.
+ */
+async function razorpayFetchOrder(orderId) {
+  const keyId = process.env.RAZORPAY_KEY_ID;
+  const keySecret = process.env.RAZORPAY_KEY_SECRET;
+  if (!keyId || !keySecret || !orderId) return null;
+  const auth = Buffer.from(`${keyId}:${keySecret}`).toString('base64');
+  const res = await fetch(`https://api.razorpay.com/v1/orders/${encodeURIComponent(orderId)}`, {
+    headers: { Authorization: `Basic ${auth}` },
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok || !data) return null;
+  return {
+    id: data.id,
+    amount: Number(data.amount),
+    amountPaid: Number(data.amount_paid),
+    status: data.status,
+    notes: data.notes || {},
+  };
+}
+
 function verifyRazorpaySignature(orderId, paymentId, signature) {
   const secret = process.env.RAZORPAY_KEY_SECRET;
   if (!secret) return false;
   const expected = crypto.createHmac('sha256', secret).update(`${orderId}|${paymentId}`).digest('hex');
-  return expected === signature;
+  const a = Buffer.from(expected);
+  const b = Buffer.from(String(signature || ''));
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
 async function stripeVerifySession(sessionId) {
@@ -154,7 +180,6 @@ async function cashfreeCreateOrder({ packageId, ip, audioUsername, returnUrl }) 
       },
       order_meta: {
         return_url: returnUrl,
-        notify_url: returnUrl,
       },
       order_note: JSON.stringify({ packageId: pack.id, audioUsername: audioUsername || null, ip }),
     }),
@@ -195,6 +220,29 @@ async function cashfreeVerifyOrder(orderId) {
 function registerPayments(app, deps) {
   const { persistence, blockedIps, io, users, audioIdentity, getMarket } = deps;
   const frontend = (process.env.FRONTEND_ORIGIN || 'http://localhost:5173').replace(/\/$/, '');
+  const fetchRazorpayOrder = deps.fetchRazorpayOrder || razorpayFetchOrder;
+  const verifyCashfree = deps.verifyCashfreeOrder || cashfreeVerifyOrder;
+
+  /**
+   * Fulfil a payment reference at most once. `hasConsumedPayment` is checked
+   * and the ref is reserved in the same tick, so two verify calls racing on
+   * the same payment cannot both grant (the second sees `alreadyProcessed`).
+   */
+  const inFlightRefs = new Set();
+  async function fulfilOnce(ref, run, consumedMeta) {
+    if (!ref) return { ok: false, error: 'Missing payment reference' };
+    if (persistence.hasConsumedPayment?.(ref) || inFlightRefs.has(ref)) {
+      return { ok: true, alreadyProcessed: true };
+    }
+    inFlightRefs.add(ref);
+    try {
+      const result = await run();
+      if (result?.ok) await persistence.markPaymentConsumed?.(ref, consumedMeta?.(result) || {});
+      return result;
+    } finally {
+      inFlightRefs.delete(ref);
+    }
+  }
 
   async function fulfillCoinPackage(packageId, audioUsername, paymentMeta = {}) {
     const pack = findCoinPackage(packageId);
@@ -349,7 +397,8 @@ function registerPayments(app, deps) {
     if (!audioUsername) return res.status(400).json({ error: 'Sign in to your voice identity first' });
     const ip = clientIp(req);
     const { provider, testMode } = paymentProvider();
-    const returnUrl = `${frontend}/?payment=coins&package=${packageId}&audio=${encodeURIComponent(audioUsername)}`;
+    // Cashfree fills {order_id}; the client posts it back to /coins/verify.
+    const returnUrl = `${frontend}/?payment=coins&order_id={order_id}`;
 
     try {
       if (provider === 'test' || process.env.PAYMENT_TEST_MODE === 'true') {
@@ -359,7 +408,7 @@ function registerPayments(app, deps) {
           packageId,
           coins: pack.coins,
           amountLabel: `₹${pack.priceInr} (simulated)`,
-          message: 'Test mode — confirm to credit coins instantly.',
+          message: 'Test mode — confirm to credit Nuts instantly.',
         });
       }
       if (provider === 'cashfree') {
@@ -398,40 +447,34 @@ function registerPayments(app, deps) {
   });
 
   app.post('/api/payment/coins/verify', async (req, res) => {
-    const orderId = String(req.body?.orderId || '');
+    const orderId = String(req.body?.orderId || '').slice(0, 80);
     const packageId = String(req.body?.packageId || '');
     const audioUsername = String(req.body?.audioUsername || '');
-    const ref = `cashfree:${orderId || packageId}:${audioUsername}`;
-    if (persistence.hasConsumedPayment?.(ref)) {
-      return res.json({ ok: true, alreadyProcessed: true });
-    }
     try {
       if (process.env.PAYMENT_TEST_MODE === 'true' && req.body?.testConfirm) {
-        const result = await fulfillCoinPackage(packageId, audioUsername, {
+        const ref = `cashfree:${orderId || packageId}:${audioUsername}`;
+        const result = await fulfilOnce(ref, () => fulfillCoinPackage(packageId, audioUsername, {
           paymentRef: ref,
           provider: 'test',
           orderId: null,
-        });
-        if (result.ok) {
-          await persistence.markPaymentConsumed?.(ref, { provider: 'test', packageId, usernameKey: String(audioUsername).toLowerCase() });
-        }
+        }), () => ({ provider: 'test', packageId, usernameKey: String(audioUsername).toLowerCase() }));
         return res.json(result);
       }
-      const meta = await cashfreeVerifyOrder(orderId);
-      if (!meta?.packageId) return res.status(400).json({ ok: false, error: 'Payment not completed' });
+      if (!orderId) return res.status(400).json({ ok: false, error: 'orderId required' });
+      // The consumed key is the provider order id alone, and it is checked
+      // BEFORE crediting — a paid order can be verified once, ever.
       const payRef = `cashfree:${orderId}`;
-      const result = await fulfillCoinPackage(meta.packageId, meta.audioUsername || audioUsername, {
+      if (persistence.hasConsumedPayment?.(payRef)) {
+        return res.json({ ok: true, alreadyProcessed: true });
+      }
+      const meta = await verifyCashfree(orderId);
+      if (!meta?.packageId) return res.status(400).json({ ok: false, error: 'Payment not completed' });
+      const buyer = meta.audioUsername || audioUsername;
+      const result = await fulfilOnce(payRef, () => fulfillCoinPackage(meta.packageId, buyer, {
         paymentRef: payRef,
         provider: 'cashfree',
         orderId,
-      });
-      if (result.ok) {
-        await persistence.markPaymentConsumed?.(payRef, {
-          provider: 'cashfree',
-          packageId: meta.packageId,
-          usernameKey: String(meta.audioUsername || audioUsername).toLowerCase(),
-        });
-      }
+      }), () => ({ provider: 'cashfree', packageId: meta.packageId, usernameKey: String(buyer).toLowerCase() }));
       res.json(result);
     } catch (e) {
       res.status(500).json({ ok: false, error: e.message });
@@ -449,48 +492,51 @@ function registerPayments(app, deps) {
   });
 
   app.post('/api/payment/verify-razorpay', async (req, res) => {
-    const {
-      razorpay_order_id,
-      razorpay_payment_id,
-      razorpay_signature,
-      product,
-      packageId,
-      audioUsername,
-    } = req.body || {};
+    const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body || {};
     if (!verifyRazorpaySignature(razorpay_order_id, razorpay_payment_id, razorpay_signature)) {
       return res.status(400).json({ ok: false, error: 'Invalid payment signature' });
     }
     // Idempotency: a consumed payment id can never be replayed for a second grant.
     const ref = `razorpay:${razorpay_payment_id}`;
     if (persistence.hasConsumedPayment?.(ref)) {
-      return res.json({
-        ok: true,
-        alreadyProcessed: true,
-        product: String(product || (packageId ? 'coins' : 'pro')),
-      });
+      return res.json({ ok: true, alreadyProcessed: true });
     }
-
-    // Nuts coin packs
-    if (packageId || product === 'coins') {
-      const result = await fulfillCoinPackage(String(packageId || ''), String(audioUsername || ''), {
-        paymentRef: ref,
-        provider: 'razorpay',
-        orderId: razorpay_order_id,
-      });
-      if (result.ok) {
-        await persistence.markPaymentConsumed?.(ref, {
-          provider: 'razorpay',
-          product: 'coins',
-          packageId,
-          audioUsername,
-        });
+    try {
+      // What was bought is read from the order this server created — the
+      // request body's product / packageId / audioUsername are ignored, so a
+      // cheap order cannot be replayed as an expensive pack or for another user.
+      const order = await fetchRazorpayOrder(razorpay_order_id);
+      if (!order || order.id !== razorpay_order_id) {
+        return res.status(400).json({ ok: false, error: 'Order not found' });
       }
-      return res.json(result);
+      // No order-status gate: the signature already proves a payment on this
+      // order, and accounts with manual capture keep orders 'attempted'.
+      const notes = order.notes || {};
+      if (notes.product === 'coins' || notes.packageId) {
+        const pack = findCoinPackage(String(notes.packageId || ''));
+        if (!pack) return res.status(400).json({ ok: false, error: 'Invalid coin package' });
+        if (Math.round(Number(pack.priceInr) * 100) !== order.amount) {
+          return res.status(400).json({ ok: false, error: 'Order amount does not match the package' });
+        }
+        const buyer = String(notes.audioUsername || '');
+        const result = await fulfilOnce(ref, () => fulfillCoinPackage(pack.id, buyer, {
+          paymentRef: ref,
+          provider: 'razorpay',
+          orderId: razorpay_order_id,
+        }), () => ({ provider: 'razorpay', product: 'coins', packageId: pack.id, audioUsername: buyer }));
+        return res.json(result);
+      }
+      const product = String(notes.product || '');
+      if (!PRODUCTS[product]) return res.status(400).json({ ok: false, error: 'Unknown product' });
+      if (PRODUCTS[product].amountInr !== order.amount) {
+        return res.status(400).json({ ok: false, error: 'Order amount does not match the product' });
+      }
+      const ip = String(notes.ip || '') || clientIp(req);
+      const result = await fulfilOnce(ref, () => fulfillPayment(product, ip), () => ({ provider: 'razorpay', product }));
+      res.json(result);
+    } catch (e) {
+      res.status(500).json({ ok: false, error: e.message || 'Verification failed' });
     }
-
-    const result = await fulfillPayment(String(product || 'pro'), clientIp(req));
-    if (result.ok) await persistence.markPaymentConsumed?.(ref, { provider: 'razorpay', product: String(product || 'pro') });
-    res.json(result);
   });
 
   app.get('/api/payment/verify-stripe', async (req, res) => {
@@ -503,8 +549,7 @@ function registerPayments(app, deps) {
       return res.json({ ok: true, alreadyProcessed: true, product: meta.product });
     }
     const ip = meta.ip || clientIp(req);
-    const result = await fulfillPayment(meta.product, ip);
-    if (result.ok) await persistence.markPaymentConsumed?.(ref, { provider: 'stripe', product: meta.product });
+    const result = await fulfilOnce(ref, () => fulfillPayment(meta.product, ip), () => ({ provider: 'stripe', product: meta.product }));
     res.json(result);
   });
 
@@ -536,4 +581,4 @@ function registerPayments(app, deps) {
   });
 }
 
-module.exports = { registerPayments, PRODUCTS };
+module.exports = { registerPayments, PRODUCTS, verifyRazorpaySignature };
