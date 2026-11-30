@@ -227,6 +227,7 @@ body {
   background: var(--hl-glass);
   color: var(--hl-text-dim);
   font: 600 0.78rem/1 var(--hl-font);
+  word-spacing: 0.08em;
   white-space: nowrap;
 }
 .hl-pill--accent { color: #E9DFFF; background: rgba(110, 44, 242, 0.22); border-color: rgba(184, 151, 255, 0.35); }

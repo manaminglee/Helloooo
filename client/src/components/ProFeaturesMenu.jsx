@@ -23,8 +23,8 @@ const PRO_FEATURE_DESC = {
   miniChatGames: 'Play quick games while chatting',
 };
 
-export function ProFeaturesMenu({ isProUser = false, onActivated }) {
-  const [open, setOpen] = useState(false);
+export function ProFeaturesMenu({ isProUser = false, onActivated, inline = false }) {
+  const [open, setOpen] = useState(inline);
   const [code, setCode] = useState('');
   const [loading, setLoading] = useState(false);
   const [payLoading, setPayLoading] = useState(false);
@@ -72,27 +72,14 @@ export function ProFeaturesMenu({ isProUser = false, onActivated }) {
     }
   };
 
-  return (
-    <div className="relative">
-      <button
-        type="button"
-        onClick={() => setOpen(!open)}
-        className={`flex items-center gap-2 px-2 py-1 rounded-lg text-[10px] font-bold border transition-all ${
-          isProUser
-            ? 'text-emerald-300 border-emerald-500/35 bg-emerald-500/10'
-            : 'text-indigo-400 border-indigo-500/30 bg-indigo-500/10 hover:bg-indigo-500/20'
-        }`}
-      >
-        {isProUser ? '✓ Pro' : '✨ Pro Features'}
-      </button>
-      {open && (
-        <>
-          <div className="fixed inset-0 z-[150] bg-[#07040D]/90" onClick={() => setOpen(false)} />
-          <div className="absolute bottom-full right-0 mb-2 z-[151] w-72 p-4 rounded-2xl bg-[#120A20] border border-indigo-500/20 shadow-2xl animate-slide-in-up">
+  const panelBody = (
+    <>
+            {!inline && (
             <div className="flex items-center justify-between mb-3">
               <h4 className="text-xs font-bold text-white uppercase tracking-wider">Pro Features</h4>
               <button type="button" onClick={() => setOpen(false)} className="text-white/40 hover:text-white text-lg leading-none">×</button>
             </div>
+            )}
             <div className="space-y-2 mb-3">
               {Object.keys(PHASE_3_PRO).map((key) => (
                 <div key={key} className="flex items-center justify-between gap-2 py-2 border-b border-white/5 last:border-0">
@@ -138,6 +125,31 @@ export function ProFeaturesMenu({ isProUser = false, onActivated }) {
                 </button>
               </div>
             )}
+    </>
+  );
+
+  if (inline) {
+    return <div className="hl-pro-inline">{panelBody}</div>;
+  }
+
+  return (
+    <div className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen(!open)}
+        className={`flex items-center gap-2 px-2 py-1 rounded-lg text-[10px] font-bold border transition-all ${
+          isProUser
+            ? 'text-emerald-300 border-emerald-500/35 bg-emerald-500/10'
+            : 'text-indigo-400 border-indigo-500/30 bg-indigo-500/10 hover:bg-indigo-500/20'
+        }`}
+      >
+        {isProUser ? '✓ Pro' : '✨ Pro Features'}
+      </button>
+      {open && (
+        <>
+          <div className="fixed inset-0 z-[150] bg-[#07040D]/90" onClick={() => setOpen(false)} />
+          <div className="absolute bottom-full right-0 mb-2 z-[151] w-72 p-4 rounded-2xl bg-[#120A20] border border-indigo-500/20 shadow-2xl animate-slide-in-up">
+            {panelBody}
           </div>
         </>
       )}
