@@ -32,6 +32,7 @@ import {
   streamHasLiveTracks,
 } from '../utils/webrtcQuality';
 import { ChatInputWithEmoji } from './ChatInputWithEmoji';
+import { spendCoins } from '../utils/spendCoins';
 import { MmIcon } from './icons/MmIcon';
 import { PHASE_2, PHASE_3_PRO, PHASE_4_UNIQUE } from '../constants/features';
 import { useUniqueSession } from '../hooks/useUniqueSession';
@@ -1801,20 +1802,23 @@ export default function VideoChat({ socket, connected, country, onlineCount, int
 
     const COST = 15;
     if (coins < COST) {
-      setToast(`⚠️ You need ${COST} coins for Premium Filters.`);
+      setToast(`⚠️ You need ${COST} Nuts for Premium Filters.`);
       return;
     }
 
-    if (socket) socket.emit('spend-coins', { amount: COST, reason: 'Premium Video Filter (60s)' });
-
-    // Trigger animation
-    setDeductionValue(COST);
-    setShowDeductionAnim(true);
-    setTimeout(() => setShowDeductionAnim(false), 2000);
-
-    setActiveFilter(filterId);
     setShowFilterMenu(false);
-    setToast(`✨ Premium Filter Active: 60s duration started.`);
+    // Turn the filter on only once the server has really charged for it.
+    spendCoins(socket, 'Premium Video Filter (60s)').then((paid) => {
+      if (!paid.ok) {
+        setToast(`⚠️ ${paid.error || `You need ${COST} Nuts for Premium Filters.`}`);
+        return;
+      }
+      setDeductionValue(COST);
+      setShowDeductionAnim(true);
+      setTimeout(() => setShowDeductionAnim(false), 2000);
+      setActiveFilter(filterId);
+      setToast(`✨ Premium Filter Active: 60s duration started.`);
+    });
   };
 
   useEffect(() => {
@@ -2081,8 +2085,8 @@ export default function VideoChat({ socket, connected, country, onlineCount, int
   useEffect(() => {
     if (!socket) return undefined;
     const onNeedCoins = (data) => {
-      setNeedCoins(data || { message: 'Not enough coins' });
-      setToast(data?.message || 'Not enough coins for that option');
+      setNeedCoins(data || { message: 'Not enough Nuts' });
+      setToast(data?.message || 'Not enough Nuts for that option');
     };
     const onPaused = (data) => {
       setSessionPaused(true);
@@ -2381,7 +2385,7 @@ export default function VideoChat({ socket, connected, country, onlineCount, int
       setTimeout(() => setLocalReactions((prev) => prev.filter((r) => r.id !== id)), 3500);
     };
     const onPeerRecording = ({ recording }) => setPeerRecording(!!recording);
-    const onTipReceived = ({ fromNickname, amount }) => setToast(`💰 ${fromNickname} tipped you ${amount} coins!`);
+    const onTipReceived = ({ fromNickname, amount }) => setToast(`💰 ${fromNickname} tipped you ${amount} Nuts!`);
 
     socket.on('room-reaction', onRoomReaction);
     socket.on('peer-recording-status', onPeerRecording);
@@ -2553,7 +2557,7 @@ export default function VideoChat({ socket, connected, country, onlineCount, int
   };
 
   const send3dEmoji = (emojiObj) => {
-    if (coins < 5) { setToast('⚠️ Need 5 coins for 3D Emoji!'); return; }
+    if (coins < 5) { setToast('⚠️ Need 5 Nuts for 3D Emoji!'); return; }
     const r = roomIdRef.current;
     if (socket && r) {
       socket.emit('send-3d-emoji', { roomId: r, emoji: emojiObj });
@@ -3451,7 +3455,7 @@ export default function VideoChat({ socket, connected, country, onlineCount, int
         <div className="fixed bottom-24 right-4 sm:right-0 sm:mr-4 z-[150] p-4 rounded-2xl bg-realm-surface border border-violet-500/15 shadow-2xl shadow-violet-950/30 shrink-0 w-[300px] animate-fade-in-up">
           <div className="flex items-center justify-between mb-3 border-b border-violet-500/10 pb-2">
             <h3 className="text-xs font-black uppercase text-amber-500 tracking-wider">Big Emojis</h3>
-            <span className="text-[10px] font-bold text-white/50 bg-black/40 px-2 py-0.5 rounded">5 Coins</span>
+            <span className="text-[10px] font-bold text-white/50 bg-black/40 px-2 py-0.5 rounded">5 Nuts</span>
           </div>
           <div className="grid grid-cols-4 gap-2">
             {EMOJIS_3D.map(e => (
@@ -3461,7 +3465,7 @@ export default function VideoChat({ socket, connected, country, onlineCount, int
               </button>
             ))}
           </div>
-          {coins < 5 && <div className="mt-3 text-[10px] text-center text-rose-400 font-medium bg-rose-500/10 py-1 rounded">Not enough coins!</div>}
+          {coins < 5 && <div className="mt-3 text-[10px] text-center text-rose-400 font-medium bg-rose-500/10 py-1 rounded">Not enough Nuts!</div>}
         </div>
       )}
       {/* Coin History Modal */}
@@ -3502,7 +3506,7 @@ export default function VideoChat({ socket, connected, country, onlineCount, int
               <button onClick={() => setShowFilterMenu(false)} className="text-white/40 hover:text-white">✕</button>
             </div>
             <p className="text-[10px] text-white/40 text-center leading-relaxed">
-              Effects cost <strong className="text-amber-500">15 coins</strong> for 1 minute. Normal filters are always free.
+              Effects cost <strong className="text-amber-500">15 Nuts</strong> for 1 minute. Normal filters are always free.
             </p>
             <div className="grid grid-cols-2 gap-2 mt-2">
               {VIDEO_FILTERS.map(f => (
@@ -3602,7 +3606,7 @@ export default function VideoChat({ socket, connected, country, onlineCount, int
       />
       {needCoins && (
         <div className="mm-need-coins" role="status">
-          <p>{needCoins.message || 'Not enough coins for that option.'}</p>
+          <p>{needCoins.message || 'Not enough Nuts for that option.'}</p>
           {needCoins.canContinueFree && (
             <button
               type="button"

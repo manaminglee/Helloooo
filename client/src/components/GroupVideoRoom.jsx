@@ -32,6 +32,7 @@ import { useNetworkRecovery } from '../hooks/useNetworkRecovery';
 import { MatchSuspendedNotice } from './MatchSuspendedNotice';
 import { useVideoPricing, priceLabel } from '../hooks/useVideoPricing';
 import { CreatorVerifiedMark } from './VideoSessionUI';
+import { spendCoins } from '../utils/spendCoins';
 import { MmIcon } from './icons/MmIcon';
 import { InfoSheet } from './video/VideoInfoSheets';
 import { PremiumSheet } from './video/PremiumSheet';
@@ -625,7 +626,7 @@ export default function GroupVideoRoom({ roomId: roomIdProp, interest: interestP
     const target = targetSid || tipTargetSid || peers.find((p) => p.isCreator)?.socketId;
     if (!socket || !rid || !target || balance < amount) return;
     socket.emit('tip-creator', { roomId: rid, targetSocketId: target, amount });
-    showChatNotice(`Sent ${amount} coins!`);
+    showChatNotice(`Sent ${amount} Nuts!`);
     setTipTargetSid(null);
   };
 
@@ -1654,7 +1655,7 @@ export default function GroupVideoRoom({ roomId: roomIdProp, interest: interestP
       }));
       if (data.roomTitle) setDisplayInterest(data.roomTitle);
     };
-    const onNeedCoins = (data) => setNeedCoins(data || { message: 'Not enough coins' });
+    const onNeedCoins = (data) => setNeedCoins(data || { message: 'Not enough Nuts' });
     socket.on('group-video:updated', onRoomUpdated);
     socket.on('video:need-coins', onNeedCoins);
     const onSignalRateLimited = (data) => {
@@ -1731,7 +1732,7 @@ export default function GroupVideoRoom({ roomId: roomIdProp, interest: interestP
     };
     const onPeerRecording = ({ recording }) => setPeerRecording(!!recording);
     const onCreatorLive = ({ live }) => setCreatorLiveActive(!!live);
-    const onTipReceived = ({ fromNickname, amount }) => showChatNotice(`💰 ${fromNickname} tipped you ${amount} coins!`);
+    const onTipReceived = ({ fromNickname, amount }) => showChatNotice(`💰 ${fromNickname} tipped you ${amount} Nuts!`);
     socket.on('3d-emoji', on3dEmoji);
     socket.on('media-message', onMediaMessage);
     socket.on('error', onServerError);
@@ -1836,7 +1837,7 @@ export default function GroupVideoRoom({ roomId: roomIdProp, interest: interestP
 
   const send3dEmoji = (emoji) => {
     if (!isCreator) { showChatNotice('⚠️ Creator feature only'); return; }
-    if (balance < 5) { showChatNotice('⚠️ Need 5 coins!'); return; }
+    if (balance < 5) { showChatNotice('⚠️ Need 5 Nuts!'); return; }
     if (socket && (roomIdRef.current || roomId)) {
       // Server authoritatively charges coins on send-3d-emoji — no client spend-coins
       socket.emit('send-3d-emoji', { roomId: roomIdRef.current || roomId, emoji });
@@ -1849,7 +1850,7 @@ export default function GroupVideoRoom({ roomId: roomIdProp, interest: interestP
     if (!file) return;
     const type = file.type.startsWith('video') ? 'video' : 'image';
     const cost = type === 'video' ? 15 : 10;
-    if (balance < cost) { showChatNotice(`⚠️ Need ${cost} coins!`); e.target.value = ''; return; }
+    if (balance < cost) { showChatNotice(`⚠️ Need ${cost} Nuts!`); e.target.value = ''; return; }
 
     if (type === 'video') {
       const video = document.createElement('video');
@@ -1898,13 +1899,21 @@ export default function GroupVideoRoom({ roomId: roomIdProp, interest: interestP
   const startScreenShare = async () => {
     if (isScreenSharing) { await stopScreenShare(); return; }
     if (!navigator.mediaDevices?.getDisplayMedia) { pushCallToast('Screen sharing is not supported on this device'); return; }
-    if (balance < 50) { showChatNotice('⚠️ Need 50 coins for Screen Share!'); pushCallToast('Screen share needs 50 coins'); return; }
+    if (balance < 50) { showChatNotice('⚠️ Need 50 Nuts for Screen Share!'); pushCallToast('Screen share needs 50 Nuts'); return; }
     if (sfuEnabledRef.current) {
       try {
         const sharing = await livekit.setScreenShareEnabled(true);
         if (sharing) {
+          // Charge after the picker (cancelling it costs nothing); stop the
+          // share again if the server says the coins aren't there.
+          const paid = await spendCoins(socket, 'screenshare');
+          if (!paid.ok) {
+            try { await livekit.setScreenShareEnabled(false); } catch { /* ignore */ }
+            setIsScreenSharing(false);
+            pushCallToast(paid.error || 'Screen share needs 50 Nuts');
+            return;
+          }
           setIsScreenSharing(true);
-          socket.emit('spend-coins', { reason: 'screenshare' });
           pushCallToast('You are sharing your screen', 'success');
         }
       } catch (e) {
@@ -1915,6 +1924,13 @@ export default function GroupVideoRoom({ roomId: roomIdProp, interest: interestP
     try {
       const stream = await navigator.mediaDevices.getDisplayMedia({ video: true });
       const track = stream.getVideoTracks()[0];
+      // Server price table charges 'screenshare' (50) — only share once paid.
+      const paid = await spendCoins(socket, 'screenshare');
+      if (!paid.ok) {
+        try { stream.getTracks().forEach((t) => t.stop()); } catch { /* ignore */ }
+        pushCallToast(paid.error || 'Screen share needs 50 Nuts');
+        return;
+      }
       screenTrackRef.current = track;
 
       for (const pc of peerConnectionsRef.current.values()) {
@@ -1924,8 +1940,6 @@ export default function GroupVideoRoom({ roomId: roomIdProp, interest: interestP
 
       setIsScreenSharing(true);
       pushCallToast('You are sharing your screen', 'success');
-      // Server price table authoritatively charges for reason 'screenshare' (50)
-      socket.emit('spend-coins', { reason: 'screenshare' });
       track.onended = () => {
         screenTrackRef.current = null;
         setIsScreenSharing(false);
@@ -2448,7 +2462,7 @@ export default function GroupVideoRoom({ roomId: roomIdProp, interest: interestP
                     key={e.char}
                     type="button"
                     onClick={() => {
-                      if (balance < 5) { showChatNotice('⚠️ Requires 5 Mana (Coins)'); return; }
+                      if (balance < 5) { showChatNotice('⚠️ Requires 5 Nuts'); return; }
                       socket.emit('send-3d-emoji', { emoji: e, roomId: roomIdProp || roomIdRef.current });
                     }}
                     className="mm-group-mobile-creator-bar__btn"
@@ -2569,9 +2583,10 @@ export default function GroupVideoRoom({ roomId: roomIdProp, interest: interestP
         showGames
         balance={balance}
         onRoomBoost={isCreator ? () => {
-          if (balance < 25) { showChatNotice('⚠️ Need 25 coins'); return; }
-          socket?.emit('spend-coins', { reason: 'room-boost' });
-          showChatNotice('Pod boosted in public room browser!');
+          if (balance < 25) { showChatNotice('⚠️ Need 25 Nuts'); return; }
+          spendCoins(socket, 'room-boost').then((paid) => {
+            showChatNotice(paid.ok ? 'Pod boosted in public room browser!' : `⚠️ ${paid.error || 'Boost failed'}`);
+          });
         } : undefined}
         onToggleFaceBlur={() => {
           setFaceBlur((prev) => {
@@ -2607,7 +2622,7 @@ export default function GroupVideoRoom({ roomId: roomIdProp, interest: interestP
 
       {needCoins && (
         <div className="mm-need-coins" role="status">
-          <p>{needCoins.message || 'Not enough coins for that room option.'}</p>
+          <p>{needCoins.message || 'Not enough Nuts for that room option.'}</p>
           <button type="button" className="mm-need-coins-free" onClick={() => setNeedCoins(null)}>Dismiss</button>
         </div>
       )}
